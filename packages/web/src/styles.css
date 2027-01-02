@@ -1357,6 +1357,19 @@ html.see-through.playing #root {
   top: 0.75rem;
 }
 
+/* The system draws it in its place. */
+[data-system-close] > :is(.UI-Drawer__close, .UI-Modal__close) {
+  visibility: hidden;
+}
+/* It is larger than the page's, and lower. */
+:root:not([data-side-bar]) [data-system-close] .beside-close {
+  min-height: var(--beside-close, calc(3.25rem + env(safe-area-inset-top)));
+  padding-inline-end: 4.5rem;
+}
+[data-ui='player-episodes-header'] {
+  --beside-close: 2.5rem;
+}
+
 /* Menus scroll rather than reach past the room they were placed in. */
 :root:is([data-foldable], [data-side-bar]) .UI-DropdownMenu__root {
   max-height: var(--radix-dropdown-menu-content-available-height);

@@ -77,7 +77,7 @@ export function EpisodesSheet({
         data-ui="player-episodes-header"
         className="space-y-3 pb-3 pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]"
       >
-        <div className="min-w-0 px-4 pe-12">
+        <div className="min-w-0 px-4 pe-12 beside-close">
           <p className="text-xs font-semibold uppercase tracking-wider text-[--muted]">
             <Trans>Episodes</Trans>
           </p>

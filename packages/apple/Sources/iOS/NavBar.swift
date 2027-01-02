@@ -70,7 +70,7 @@ final class NavBar: NSObject, Channel {
     let isHidden = told?.flag("shown") != true
     LastBar.write(opensWithBar ? told : nil, on: start)
     if let told { show(told) }
-    showBack(told?.text("back"))
+    showBack(told?.text("back"), closes: told?.flag("closes") == true)
     if isHidden { menuButton.contextMenuInteraction?.dismissMenu() }
     if bar.isTabBarHidden != isHidden { bar.setTabBarHidden(isHidden, animated: true) }
     hasHeard = true
@@ -132,14 +132,15 @@ final class NavBar: NSObject, Channel {
     })
   }
 
-  /// The page that is open keeps its own way back; the system only draws the button for it.
-  private func showBack(_ name: String?) {
+  /// The page that is open keeps its own way back, and a sheet over it its way out; the system only draws the button for it.
+  private func showBack(_ name: String?, closes: Bool) {
     for tab in bar.tabs {
       guard let pages = tab.viewController as? Pages else { continue }
       let back = tab === bar.selectedTab ? name : nil
       pages.showBack(back.map { name in
         UIAction(title: name) { [weak self] _ in self?.go("back") }
       })
+      pages.showClose(closes && tab === bar.selectedTab ? UIAction { [weak self] _ in self?.go("close") } : nil)
     }
   }
 
@@ -248,6 +249,7 @@ private final class BarOnlyView: UIView {
 @available(iOS 26.0, *)
 private final class Pages: UINavigationController {
   private var back: UIAction?
+  private var close: UIBarButtonItem?
 
   init() {
     super.init(rootViewController: ClearController())
@@ -261,6 +263,12 @@ private final class Pages: UINavigationController {
   func showBack(_ action: UIAction?) {
     back = action
     turn()
+  }
+
+  func showClose(_ action: UIAction?) {
+    if (close == nil) == (action == nil) { return }
+    close = action.map { UIBarButtonItem(systemItem: .close, primaryAction: $0) }
+    for page in viewControllers { page.navigationItem.setRightBarButton(close, animated: view.window != nil) }
   }
 
   private func turn() {
@@ -284,6 +292,7 @@ private final class Pages: UINavigationController {
     viewControllers[0].navigationItem.backButtonDisplayMode = .minimal
     let page = isBack ? viewControllers[1] : ClearController()
     page.navigationItem.backAction = action
+    page.navigationItem.rightBarButtonItem = close
     if !isBack { pushViewController(page, animated: isSeen) }
   }
 

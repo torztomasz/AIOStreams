@@ -195,7 +195,7 @@ function Header({
   return (
     <div
       data-ui="playlists-header"
-      className="flex items-center gap-2 px-4 pb-3 pe-12 pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]"
+      className="flex items-center gap-2 px-4 pb-3 pe-12 beside-close pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]"
     >
       {onBack && (
         <IconButton
