@@ -21,7 +21,9 @@ export function usePageNeedsBack(): boolean {
   const touch = useTouchScreen();
   const [touchNavigation] = useSetting(settings.interface.touchNavigation);
   return (
-    !!currentHost().navBar && (!wide || (touch && touchNavigation !== 'top'))
+    !!currentHost().navBar &&
+    !tvLayout() &&
+    (!wide || (touch && touchNavigation !== 'top'))
   );
 }
 

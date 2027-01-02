@@ -15,6 +15,7 @@ import { useLive } from '@/lib/live-value';
 import { useParty } from '@/lib/party/party';
 import { settings, useSetting } from '@/lib/settings';
 import { useDownloadProgress } from './account';
+import { overlayOpen } from '@/lib/input/focus';
 import { systemBack } from '@/lib/system-back';
 import { closeSheet, handOverClose, takeBackClose } from './system-close';
 
@@ -103,14 +104,16 @@ export function useSystemBar(
   React.useEffect(
     () =>
       system?.onGo((id) => {
-        // A tap beside a menu in a sheet only puts the menu away.
+        // A tap beside a menu only puts the menu away, here and for Back.
         if (id === 'close' && !document.querySelector(OPEN_MENU))
           return closeSheet();
+        const covered = overlayOpen();
         // A menu open in the page hears of no tap the system takes.
         document.body.dispatchEvent(
           new PointerEvent('pointerdown', { bubbles: true })
         );
-        if (id === 'back') return systemBack.get()?.press();
+        if (id === 'back')
+          return covered ? undefined : systemBack.get()?.press();
         const item = all.current.find((item) => item.id === id);
         (item?.onClick as (() => void) | undefined)?.();
       }),
