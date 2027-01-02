@@ -18,7 +18,7 @@ them with libass.
 | `Sources/Player`   | The player's messages, its place under the page, Now Playing and picture in picture                           |
 | `Sources/Engine`   | Torrents and usenet releases, streamed by the native engine, which ends while the app is suspended            |
 | `Sources/Logs`     | The app's log, the last run's crash, diagnostics and licences                                                 |
-| `Sources/iOS`      | Downloads, full screen, folding, volume and brightness, haptics, voice search, the share sheet, the back swipe |
+| `Sources/iOS`      | The tab bar and Back, downloads, full screen, folding, volume, brightness, haptics, voice search, the back swipe |
 | `Sources/tvOS`     | Leaving to the Home Screen, the list for the Top Shelf and the menu a held Play/Pause opens                   |
 | `Sources/TopShelf` | The Top Shelf extension, and in `Shared` the list the app leaves for it in their App Groups                   |
 | `natives`          | [AIOStreams/engine](https://github.com/AIOStreams/engine)'s host behind C functions, as `Natives.xcframework` |

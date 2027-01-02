@@ -11,6 +11,7 @@ import {
   appFullscreen,
   appLevels,
   appListen,
+  appNavBar,
   appSaveFile,
   followPhoneApp,
   keepFieldInView,
@@ -107,4 +108,7 @@ export const iosHost = appHost({
   haptic: (kind) => appBridge()?.send({ type: 'haptic', kind }),
   statusColumn,
   fold,
+  get navBar() {
+    return appBridge()?.navBar ? appNavBar : undefined;
+  },
 });

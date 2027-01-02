@@ -45,17 +45,24 @@ function SidebarAvatar({
 /** A round button a large `YouIcon` fills. */
 export const AVATAR_BUTTON = 'w-12 justify-center px-0';
 
-/** The avatar, ringed with the progress of running downloads. */
-export function YouIcon({ large = false }: { large?: boolean }) {
+/** How far the running downloads are, from 0 to 1; null with none. */
+export function useDownloadProgress(): number | null {
   const running = useDownloadList().filter(
     (d) => d.state === 'downloading' || d.state === 'queued'
   );
+  if (!running.length) return null;
   const total = running.reduce((sum, d) => sum + (d.total ?? 0), 0);
   const bytes = running.reduce((sum, d) => sum + d.bytes, 0);
+  return total ? bytes / total : 0;
+}
+
+/** The avatar, ringed with the progress of running downloads. */
+export function YouIcon({ large = false }: { large?: boolean }) {
+  const progress = useDownloadProgress();
   return (
     <span className="relative flex">
       <SidebarAvatar large={large} />
-      {running.length > 0 && (
+      {progress !== null && (
         <svg
           data-ui="download-ring"
           viewBox="0 0 32 32"
@@ -78,7 +85,7 @@ export function YouIcon({ large = false }: { large?: boolean }) {
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={100}
-            strokeDashoffset={100 - (total ? (bytes / total) * 100 : 0)}
+            strokeDashoffset={100 - progress * 100}
             className="stroke-brand-500 transition-[stroke-dashoffset]"
           />
         </svg>

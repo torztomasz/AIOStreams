@@ -305,6 +305,43 @@ export interface Host {
   statusColumn?: Live<StatusColumn | null>;
   /** Where the screen folds; null where it doesn't. */
   fold?: Live<Fold | null>;
+  /** The system's own bottom bar, over the page. */
+  navBar?: {
+    /** Null where the page shows none. */
+    show(bar: NavBar | null): void;
+    /** With a place's id, or `back`. */
+    onGo(go: (id: string) => void): () => void;
+  };
+}
+
+export interface NavPlace {
+  id: string;
+  name: string;
+}
+
+export interface NavBar {
+  /** False while something in the page lies over it. */
+  shown: boolean;
+  rtl: boolean;
+  /** Whether the tabs show their names. */
+  named: boolean;
+  /** None where the page open is on neither the bar nor its menu. */
+  current: string | null;
+  tabs: NavPlace[];
+  /** By its middle, in the page's pixels; `inColumn` has it stand over the bar there. */
+  back: { name: string; x: number; y: number; inColumn: boolean } | null;
+  /** The last tab, which opens a menu. */
+  account: {
+    tab: NavPlace;
+    user: string;
+    server: string;
+    avatar: string | null;
+    /** Of the running downloads, from 0 to 1. */
+    progress: number | null;
+    /** Red, green and blue. */
+    accent: number[];
+    menu: NavPlace[][];
+  };
 }
 
 export type Haptic = 'selection' | 'impact' | 'success' | 'warning' | 'error';
