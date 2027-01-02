@@ -8,7 +8,7 @@ import { serverAddress } from '@/lib/jellyfin/servers';
 import { useSession } from '@/lib/jellyfin/session';
 import { useLive } from '@/lib/live-value';
 import { useDownloadProgress } from './account';
-import { systemBack } from './column';
+import { systemBack } from '@/lib/system-back';
 
 /** As many as the system's bar takes beside the account's before it folds the rest away. */
 const MOST_TABS = 4;
@@ -25,13 +25,11 @@ export function useSystemBar(
     items,
     places,
     menuItems,
-    named,
     shown,
   }: {
     items: SidebarItem[];
     places: SidebarItem[];
     menuItems: SidebarItem[];
-    named: boolean;
     shown: boolean;
   }
 ) {
@@ -52,7 +50,6 @@ export function useSystemBar(
   const bar: NavBar = {
     shown: shown && uncovered,
     rtl: document.documentElement.dir === 'rtl',
-    named,
     current:
       [...tabs, ...menu.flat()].find((item) => item.isCurrent)?.id ?? null,
     tabs: tabs.map(place),
@@ -149,6 +146,9 @@ function usePageBar(
     const observer = new MutationObserver(soon);
     // What covers it mounts beside the app, or hides the shell it is in.
     observer.observe(document.body, { childList: true });
+    // A page that comes late to it, such as Live TV, can change which a stylesheet shows.
+    const surface = nav.current?.querySelector(':scope > .glass-surface');
+    if (surface) observer.observe(surface, { childList: true });
     const shell = nav.current?.closest('[data-ui="shell"]');
     if (shell) observer.observe(shell, { attributes: true });
     if (shell?.parentElement)

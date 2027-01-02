@@ -63,38 +63,40 @@
   --away: left;
   right: 0;
 }
-/* The same for the system's bar at the foot, and for Back and the status bar once the page has moved. */
+/* The same for the system's bar at the foot, and for Back and the status bar, more so once the page has moved. */
 .scroll-edges::before,
 .scroll-edges::after {
   content: '';
   position: fixed;
   inset-inline: 0;
   z-index: -1;
-  background: linear-gradient(
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(
     to var(--away),
-    rgb(0 0 0 / var(--shade)),
-    rgb(0 0 0 / calc(var(--shade) * 0.6)) 45%,
+    #000 45%,
+    rgb(0 0 0 / 0.45) 72%,
     transparent
   );
 }
 .scroll-edges::before {
   --away: bottom;
-  --shade: 0.8;
   top: 0;
-  height: calc(env(safe-area-inset-top) + 4rem);
+  height: calc(env(safe-area-inset-top) + 5rem);
+  background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.55));
   animation: scroll-edge linear both;
   animation-timeline: scroll(root);
   animation-range: 0 3rem;
 }
 .scroll-edges::after {
   --away: top;
-  --shade: 0.5;
   bottom: 0;
   height: var(--nav-bar);
+  background: rgb(0 0 0 / 0.55);
 }
 @keyframes scroll-edge {
   from {
-    opacity: 0;
+    opacity: 0.6;
+    backdrop-filter: blur(0);
   }
 }
 /* Rows pass beneath it too, and their ends rest clear of it. */

@@ -12,6 +12,7 @@ import {
   washShownOn,
 } from '@/lib/artwork/background';
 import { pageRtl } from '@/lib/direction';
+import { systemBack } from '@/lib/system-back';
 
 const GLIDE = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 /** Longer than `history.back` takes to land. */
@@ -22,6 +23,8 @@ interface Slide {
   side: 1 | -1;
   /** The page Back leads to, which the page stack keeps beneath. */
   under: HTMLElement | null;
+  /** The page's own, put away as it leaves for a page without one. */
+  back?: ReturnType<typeof systemBack.get>;
 }
 
 /** The one following a swipe. */
@@ -138,7 +141,10 @@ function leave(gone: Slide) {
     if (leaving === gone) leaving = null;
     if (latest !== gone) return;
     // Back stayed on the page, or went elsewhere.
-    if (page.isConnected && !page.inert) release(page);
+    if (page.isConnected && !page.inert) {
+      release(page);
+      if (gone.back) systemBack.set(gone.back);
+    }
     if (under?.inert) unpeek(under);
   }, BACK_MS);
   runAction('back');
@@ -191,6 +197,10 @@ export function backPressed(): void {
   const current = slide;
   slide = null;
   leaving = current;
+  if (!current.under?.querySelector('[data-system-back]')) {
+    current.back = systemBack.get();
+    systemBack.set(null);
+  }
   if (current.under) settle(current.under);
   glide(current.page, `translateX(${current.side * 100}%)`, () =>
     leave(current)
