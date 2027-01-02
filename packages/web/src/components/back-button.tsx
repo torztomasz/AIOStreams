@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
 import { LuArrowLeft } from 'react-icons/lu';
 import { cn } from '@aiostreams/ui/core/styling';
+import { useTouchScreen } from '@/lib/device';
 import { useFoldingPhone } from '@/lib/fold';
 import { goBackInApp } from '@/lib/paths';
 import { slideBack } from '@/lib/hosts/shell/back-slide';
@@ -12,7 +13,7 @@ import { systemBack } from '@/lib/system-back';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { columnTop } from '@/components/shell/nav/column';
 import {
-  useRailInPlace,
+  usePageNeedsBack,
   useSystemNav,
 } from '@/components/shell/nav/use-system-nav';
 
@@ -28,6 +29,7 @@ export function BackButton({
   onPress?: () => void;
 }) {
   const column = useLive(columnTop);
+  const touch = useTouchScreen();
   const shown = usePageShown();
   const system = !!useSystemNav();
   const press = () => {
@@ -63,7 +65,7 @@ export function BackButton({
         aria-label={t`Back`}
         className={cn(
           'flex items-center justify-center rounded-full text-xl text-white/80 transition-colors hover:bg-white/10 hover:text-white',
-          column ? 'size-11' : 'size-10'
+          column || touch ? 'size-11' : 'size-10'
         )}
         onClick={press}
       >
@@ -76,18 +78,19 @@ export function BackButton({
   return shown ? createPortal(button, column) : null;
 }
 
-/** For pages that leave going back to a gesture: shown where the system draws it, by the rail that takes its bar's place, and on a phone that folds, in every pose. */
+/** For pages that leave going back to a gesture: shown in the app with the system's bar, where nothing else has one, and on a phone that folds, in every pose. */
 export function PageBack({ fallback }: { fallback: string }) {
   const folds = useFoldingPhone();
+  const needed = usePageNeedsBack();
   const system = useSystemNav();
-  const rail = useRailInPlace();
-  return (
-    (folds || system || rail) && (
-      <BackButton
-        fallback={fallback}
-        // On a wide screen where the page begins, past the rail or beneath the corner's button.
-        className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top)+var(--top-bar,0px))] z-40 lg:start-auto"
-      />
-    )
+  if (!folds && !needed) return null;
+  const back = (
+    <BackButton
+      fallback={fallback}
+      // On a wide screen where the page begins, past the rail or beneath the corner's button.
+      className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top)+var(--top-bar,0px))] z-40 lg:start-auto"
+    />
   );
+  // The system's leaves nothing in the page to keep the next thing down; on a phone that folds it's beside the status bar.
+  return system && !folds ? <div>{back}</div> : back;
 }
