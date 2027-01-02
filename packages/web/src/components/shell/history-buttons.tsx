@@ -28,7 +28,7 @@ function HistoryButton({
       type="button"
       aria-label={label}
       className={cn(
-        'group/history flex size-10 items-center justify-center rounded-full text-[--muted] transition hover:text-[--foreground] disabled:pointer-events-none disabled:opacity-40',
+        'group/history flex size-10 [@media(pointer:coarse)]:size-11 items-center justify-center rounded-full text-[--muted] transition hover:text-[--foreground] disabled:pointer-events-none disabled:opacity-40',
         className
       )}
       {...props}

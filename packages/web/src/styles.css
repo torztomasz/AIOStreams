@@ -713,9 +713,16 @@
   }
 }
 /* Back stands over the page where no bar column holds it, and over art it covers nothing. */
-:root[data-foldable]:not([data-side-bar])
+:root:not([data-side-bar])
+  [data-ui='item-page']:has([data-system-back], [data-ui='back-button'])
   [data-ui='item-body']:not([data-hero]) {
   padding-top: calc(4rem + env(safe-area-inset-top));
+}
+@media (max-width: 1023px) {
+  /* The page's own is a little taller than the system's. */
+  [data-ui='page-body']:has(> [data-ui='back-button']) {
+    padding-top: calc(2.25rem + env(safe-area-inset-top));
+  }
 }
 /* A message that is all a page has keeps to one half. */
 :root[data-fold='vertical']:not([dir='rtl']) [data-ui='page-message'] {
