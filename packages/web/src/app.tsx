@@ -54,6 +54,7 @@ import { WindowControls } from './components/shell/window-controls';
 import { InputSetup } from './components/shell/input-setup';
 import { LinkCode } from './components/shell/link-code';
 import { CrashReportDialog } from './components/shell/crash-report';
+import { NoSystemBar } from './components/shell/nav/use-system-nav';
 import { SplashEnd } from './lib/splash';
 
 /** The web app served at the Jellyfin API's `/web`. */
@@ -251,6 +252,7 @@ function Standalone() {
           ) : (
             <ServerInfoProvider value={NO_SERVER_INFO}>
               <ServersPage key={linked} onChoose={choose} address={linked} />
+              <NoSystemBar />
               <SplashEnd />
             </ServerInfoProvider>
           )}
@@ -287,6 +289,7 @@ function SharedPicker({
         onOpenServer={onOpen}
         links={[{ label: t`Manage servers`, onClick: onManage }]}
       />
+      <NoSystemBar />
       <SplashEnd />
     </>
   );
@@ -412,6 +415,7 @@ function Session({
           transition={{ duration: 0.18 }}
         >
           {screen}
+          {!waiting && !ready && <NoSystemBar />}
           {!waiting && (
             <SplashEnd rendered={ready ? pageRendered : undefined} />
           )}

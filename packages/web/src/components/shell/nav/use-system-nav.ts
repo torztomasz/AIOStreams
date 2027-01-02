@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost, type Host } from '@/lib/hosts';
 import { useTouchScreen } from '@/lib/device';
@@ -18,4 +19,10 @@ export function useSystemNav(): Host['navBar'] {
 export function useSystemBarAllowed(): Host['navBar'] {
   const [look] = useSetting(settings.theme.glassSurface);
   return look === 'solid' ? undefined : currentHost().navBar;
+}
+
+/** For screens outside the shell: the app opens with the bar it last had, whoever it was for. */
+export function NoSystemBar(): null {
+  React.useEffect(() => currentHost().navBar?.show(null), []);
+  return null;
 }

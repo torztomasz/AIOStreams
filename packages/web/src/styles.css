@@ -85,7 +85,7 @@
   backdrop-filter: blur(12px);
   mask-image: linear-gradient(
     to var(--away),
-    #000 var(--behind),
+    #000 calc(var(--behind) - 1rem),
     rgb(0 0 0 / 0.35) calc(var(--behind) + var(--fade) / 2),
     transparent
   );
@@ -101,7 +101,7 @@
   animation-range: 0 3rem;
 }
 /* Panes that scroll by themselves fade there already. */
-:root:has([data-nav-pane]) .scroll-edges::before {
+:root:has([data-page]:not([inert]) [data-nav-pane]) .scroll-edges::before {
   display: none;
 }
 .scroll-edges[data-back]::before {
