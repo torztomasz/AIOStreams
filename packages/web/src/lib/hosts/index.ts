@@ -309,7 +309,7 @@ export interface Host {
   navBar?: {
     /** Null where the page shows none. */
     show(bar: NavBar | null): void;
-    /** With a place's id, or `back`. */
+    /** With a place's id, `back` or `close`. */
     onGo(go: (id: string) => void): () => void;
   };
 }
@@ -330,6 +330,8 @@ export interface NavBar {
   tabs: NavPlace[];
   /** What Back is called; null where the page has none. */
   back: string | null;
+  /** Whether a sheet over the page has the system draw its close button. */
+  closes: boolean;
   /** The last tab, which opens a menu. */
   account: {
     tab: NavPlace;

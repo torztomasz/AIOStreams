@@ -16,6 +16,7 @@ import { useParty } from '@/lib/party/party';
 import { settings, useSetting } from '@/lib/settings';
 import { useDownloadProgress } from './account';
 import { systemBack } from '@/lib/system-back';
+import { closeSheet, handOverClose, takeBackClose } from './system-close';
 
 /** As many as the system's bar takes beside the account's before it folds the rest away. */
 const MOST_TABS = 4;
@@ -44,7 +45,10 @@ export function useSystemBar(
   const progress = useDownloadProgress();
   const back = useLive(systemBack);
   const inParty = !!useParty();
-  const { uncovered, onBar, inMenu, accent } = usePageBar(nav, !!system);
+  const { uncovered, closes, onBar, inMenu, accent } = usePageBar(
+    nav,
+    !!system
+  );
 
   const tabs = items
     .filter(({ id }) => onBar?.includes(id!))
@@ -63,6 +67,7 @@ export function useSystemBar(
       [...tabs, ...menu.flat()].find((item) => item.isCurrent)?.id ?? null,
     tabs: tabs.map(place),
     back: uncovered && back ? back.name : null,
+    closes,
     account: {
       tab: { id: 'account', name: t`You`, sheet: true },
       user: user.Name ?? t`You`,
@@ -96,6 +101,7 @@ export function useSystemBar(
   React.useEffect(
     () =>
       system?.onGo((id) => {
+        if (id === 'close') return closeSheet();
         // A menu open in the page hears of no tap the system takes.
         document.body.dispatchEvent(
           new PointerEvent('pointerdown', { bubbles: true })
@@ -127,6 +133,8 @@ const SETTLED_MS = 450;
 interface PageBar {
   /** Whether a tap on it would reach it. */
   uncovered: boolean;
+  /** Whether a sheet over it leaves its close button to the system. */
+  closes: boolean;
   /** The items a stylesheet leaves on it. */
   onBar: string[] | null;
   /** The pages it leaves in the menu. */
@@ -142,6 +150,7 @@ function usePageBar(
 ): PageBar {
   const [state, setState] = React.useState<PageBar>({
     uncovered: true,
+    closes: false,
     onBar: null,
     inMenu: [],
     accent: accentNow(),
@@ -156,8 +165,12 @@ function usePageBar(
         ':scope > .glass-surface'
       );
       if (!surface) return;
+      const sheet = handOverClose();
+      // It starts to leave before it is gone.
+      if (sheet) observer.observe(sheet, { attributeFilter: ['data-state'] });
       const next = {
         uncovered: isUncovered(surface),
+        closes: !!sheet,
         onBar: shownIn(surface, 'mobile-nav-item'),
         inMenu: shownIn(surface, 'account-menu-page'),
         accent: accentNow(),
@@ -195,6 +208,7 @@ function usePageBar(
       cancelAnimationFrame(frame);
       clearTimeout(settled);
       observer.disconnect();
+      takeBackClose();
       window.removeEventListener('resize', soon);
     };
   }, [nav, on, colors, customCss]);
