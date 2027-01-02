@@ -110,8 +110,11 @@ final class NavBar: NSObject, Channel {
 
   private func show(_ places: [Place]) {
     if bar.tabs.map(\.place) != places.map(\.id) {
+      let open = bar.selectedTab?.place
       bar.tabs = places.map(\.tab)
       account = bar.tabs.last
+      // A page that is no tab of its own names none to select.
+      if let tab = bar.tabs.first(where: { $0.place == open }) { bar.selectedTab = tab }
       account?.image = avatar.image
     }
     for (tab, place) in zip(bar.tabs, places) {

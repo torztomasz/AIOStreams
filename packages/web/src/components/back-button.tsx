@@ -11,7 +11,10 @@ import { usePageShown } from '@/lib/page-shown';
 import { systemBack } from '@/lib/system-back';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { columnTop } from '@/components/shell/nav/column';
-import { useSystemNav } from '@/components/shell/nav/use-system-nav';
+import {
+  useRailInPlace,
+  useSystemNav,
+} from '@/components/shell/nav/use-system-nav';
 
 /** In the bar column where there is one, else where it's put. */
 export function BackButton({
@@ -73,15 +76,17 @@ export function BackButton({
   return shown ? createPortal(button, column) : null;
 }
 
-/** For pages that leave going back to a gesture: shown where the system draws it, and on a phone that folds, in every pose. */
+/** For pages that leave going back to a gesture: shown where the system draws it, by the rail that takes its bar's place, and on a phone that folds, in every pose. */
 export function PageBack({ fallback }: { fallback: string }) {
   const folds = useFoldingPhone();
   const system = useSystemNav();
+  const rail = useRailInPlace();
   return (
-    (folds || system) && (
+    (folds || system || rail) && (
       <BackButton
         fallback={fallback}
-        className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-40"
+        // On a wide screen where the page begins, past the rail or beneath the corner's button.
+        className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top)+var(--top-bar,0px))] z-40 lg:start-auto"
       />
     )
   );

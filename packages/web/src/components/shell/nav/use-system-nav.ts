@@ -15,7 +15,16 @@ export function useSystemNav(): Host['navBar'] {
   return wide && !isBar ? undefined : bar;
 }
 
-/** The same at any width. It is always glass: none where the app's own colour is set for bars. */
+/** Whether a wide screen has the rail where a narrow one has the system's bar. The sidebar and the top bar have a Back of their own; the rail has none. */
+export function useRailInPlace(): boolean {
+  const bar = useSystemBarAllowed();
+  const shown = useSystemNav();
+  const touch = useTouchScreen();
+  const [touchNavigation] = useSetting(settings.interface.touchNavigation);
+  return !!bar && !shown && touch && touchNavigation === 'rail';
+}
+
+/** The system's bar, at any width. It is always glass: none where the app's own colour is set for bars. */
 export function useSystemBarAllowed(): Host['navBar'] {
   const [look] = useSetting(settings.theme.glassSurface);
   return look === 'solid' ? undefined : currentHost().navBar;
