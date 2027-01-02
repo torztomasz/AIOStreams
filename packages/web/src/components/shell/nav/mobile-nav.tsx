@@ -6,6 +6,7 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
 import { currentHost } from '@/lib/hosts';
+import { useFoldingPhone } from '@/lib/fold';
 import { useLive } from '@/lib/live-value';
 import { systemBack } from '@/lib/system-back';
 import { columnTop } from './column';
@@ -43,7 +44,9 @@ export function MobileNav({
   const nav = React.useRef<HTMLElement>(null);
   const tabs = items.filter(onBar);
   const system = useSystemNav();
-  const back = useLive(systemBack);
+  // On a phone that folds it stands beside the status bar, whose room is kept already.
+  const folds = useFoldingPhone();
+  const backRow = !!useLive(systemBack) && !!system && !folds;
   const { tight, fits } = useColumnRoom(nav, !!column && !system, tabs.length);
   const kept = new Set(tabs.slice(0, fits).map((item) => item.id));
   const shown = (item: SidebarItem) => kept.has(item.id);
@@ -66,7 +69,6 @@ export function MobileNav({
     items,
     places,
     menuItems,
-    stands: !sidebar,
   });
   const inColumn = !!column;
   React.useLayoutEffect(() => {
@@ -92,7 +94,7 @@ export function MobileNav({
       data-names={shownNames ? 'shown' : 'hidden'}
       data-column={column?.side}
       data-away={(!column && away) || undefined}
-      data-back={(system && back && true) || undefined}
+      data-back={backRow || undefined}
       onFocus={show}
       style={column ? { width: column.width } : undefined}
       className={cn(

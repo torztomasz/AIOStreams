@@ -55,7 +55,7 @@ final class NavBar: NSObject, Channel {
 
     let last = LastBar.read()
     if let last { show(last) }
-    bar.isTabBarHidden = last?.flag("shown") != true
+    bar.isTabBarHidden = last == nil
   }
 
   func take(_ type: String, _ message: Message) -> Bool {
@@ -82,9 +82,9 @@ final class NavBar: NSObject, Channel {
 
   private func show(_ told: Message) {
     guard let account = told.object("account"), let you = account.object("tab").flatMap(Place.init) else { return }
-    show(places(told.list("tabs")) + [you])
     let direction = told.flag("rtl") == true ? UITraitEnvironmentLayoutDirection.rightToLeft : .leftToRight
     bar.traitOverrides.layoutDirection = direction
+    show(places(told.list("tabs")) + [you])
     // A menu follows the window's.
     bar.view.window?.traitOverrides.layoutDirection = direction
     if early == nil, let current = told.text("current"),
@@ -116,7 +116,7 @@ final class NavBar: NSObject, Channel {
 
   private func section(_ places: [Place], current: String?, downloaded: Double?) -> UIMenu {
     UIMenu(options: .displayInline, children: places.map { place in
-      let action = UIAction(title: place.name, image: place.symbol, state: place.id == current ? .on : .off) {
+      let action = UIAction(title: place.name, image: place.symbol(in: bar.traitCollection), state: place.id == current ? .on : .off) {
         [weak self] _ in self?.go(place.id)
       }
       if place.id == "downloads" { action.subtitle = downloaded?.formatted(.percent.precision(.fractionLength(0))) }
@@ -170,7 +170,10 @@ private struct Place {
     self.name = name
   }
 
-  var symbol: UIImage? { UIImage(systemName: Self.symbols[id] ?? "circle") }
+  /// A list's dots change sides with the page's direction.
+  func symbol(in traits: UITraitCollection? = nil) -> UIImage? {
+    UIImage(systemName: Self.symbols[id] ?? "circle", compatibleWith: traits)
+  }
 
   var tab: UITab {
     let tab: UITab
@@ -180,7 +183,7 @@ private struct Place {
       search.automaticallyActivatesSearch = true
       tab = search
     } else {
-      tab = UITab(title: name, image: symbol, identifier: id) { _ in Pages() }
+      tab = UITab(title: name, image: symbol(), identifier: id) { _ in Pages() }
     }
     tab.userInfo = id
     return tab
@@ -202,8 +205,6 @@ private enum LastBar {
   static func write(_ told: Message?, on start: String?) {
     guard var told, var account = told.object("account") else { return UserDefaults.standard.removeObject(forKey: key) }
     told["current"] = start
-    // What lies over it now won't when the app next opens.
-    told["shown"] = told.flag("stands")
     account["progress"] = nil
     told["account"] = account
     UserDefaults.standard.set(Json.write(told), forKey: key)
