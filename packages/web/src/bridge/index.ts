@@ -18,6 +18,8 @@ export interface AppFacts {
   tv?: boolean;
   /** The Android app on a device with a speech recogniser. */
   voice?: boolean;
+  /** The app draws the bottom bar itself, over the page. */
+  nativeNav?: boolean;
   player?: AppPlayer;
   /** Whether our renderer draws this page, and whether the app lets the user switch it for the system's web view. */
   renderer?: { active: boolean; choice: boolean };

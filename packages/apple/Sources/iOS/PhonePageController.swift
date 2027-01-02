@@ -7,20 +7,26 @@ final class PhonePageController: PageController {
   private lazy var voice = VoiceSearch(bridge: bridge)
   private lazy var backSwipe = BackSwipe(bridge: bridge, view: view)
 
+  private lazy var nativeBar: (any Channel)? = {
+    guard #available(iOS 26.0, *) else { return nil }
+    return NativeBar(bridge: bridge)
+  }()
+
   override var channels: [Channel] {
     super.channels + [
       fullScreen, screenShape, levels, voice, Haptics(), SavedFiles(controller: self),
       DownloadChannel(bridge: bridge, queue: .shared),
-    ]
+    ] + (nativeBar.map { [$0] } ?? [])
   }
 
   override var facts: Message {
-    super.facts.merging(["voice": voice.isAvailable]) { $1 }
+    super.facts.merging(["voice": voice.isAvailable, "nativeNav": nativeBar != nil]) { $1 }
   }
 
   override func viewDidLoad() {
     super.viewDidLoad()
     backSwipe.start()
+    if #available(iOS 26.0, *) { (nativeBar as? NativeBar)?.start(in: self) }
     engine.hostChanged = { DownloadQueue.shared.engineChanged(to: $0) }
   }
 

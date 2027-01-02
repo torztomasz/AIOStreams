@@ -221,6 +221,8 @@ export type ShellMessage =
       message: string | null;
     }
   | { type: 'link'; url: string }
+  /** A tab tapped on the app's own bar. */
+  | { type: 'nav-tab'; id: string }
   | { type: 'voice-hearing'; level?: number; text: string | null }
   | {
       type: 'voice-result';
