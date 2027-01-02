@@ -58,13 +58,14 @@ export function MobileNav({
         ? 'flex-1 py-1.5'
         : 'w-12 py-3'
   );
-  const [away, show] = useScrollAway(nav, true);
+  // The system's stays, as its own do.
+  const [away, show] = useScrollAway(nav, !system);
   useSystemBar(system, nav, {
     items,
     places,
     menuItems,
     named,
-    shown: !sidebar && (!!column || !away),
+    shown: !sidebar,
   });
   const inColumn = !!column;
   React.useLayoutEffect(() => {
@@ -100,6 +101,7 @@ export function MobileNav({
               column.side === 'left' ? 'left-0' : 'right-0'
             )
           : 'inset-x-0 bottom-0 justify-center px-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out will-change-transform data-[away]:translate-y-full',
+        system && !column && 'scroll-edges will-change-auto',
         !wide && 'lg:hidden'
       )}
     >

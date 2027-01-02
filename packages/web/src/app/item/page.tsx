@@ -13,7 +13,7 @@ import {
 import { useArtBackground } from '@/lib/artwork/background';
 import { lacksDetails } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
-import { FoldingBack } from '@/components/back-button';
+import { PageBack } from '@/components/back-button';
 import { PAGE_TOP, PageMessage } from '@/components/shell/page';
 import { NoDetails } from './_components/no-details';
 import { CastAndCrew } from '@/components/media/people';
@@ -92,7 +92,7 @@ export function ItemPage({
   if (item.isError) {
     return (
       <PageMessage>
-        <FoldingBack fallback={to.home} />
+        <PageBack fallback={to.home} />
         <LuffyError title={t`Could not load this title`} className="mt-0" />
       </PageMessage>
     );
@@ -100,7 +100,7 @@ export function ItemPage({
   if (data && lacksDetails(data)) {
     return (
       <PageMessage>
-        <FoldingBack fallback={to.home} />
+        <PageBack fallback={to.home} />
         <NoDetails
           item={data}
           refreshing={item.isFetching}
@@ -119,7 +119,7 @@ export function ItemPage({
       data-favourite={data?.UserData?.IsFavorite || undefined}
       className="relative"
     >
-      <FoldingBack fallback={to.home} />
+      <PageBack fallback={to.home} />
       {pickId && <PickOnArrival itemId={pickId} playlist={playlistId} />}
       <Backdrop
         images={art}

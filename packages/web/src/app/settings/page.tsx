@@ -46,6 +46,7 @@ import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
 import { useLatest } from '@/hooks/use-latest';
 import { BackButton } from '@/components/back-button';
+import { useSystemNav } from '@/components/shell/nav/use-system-nav';
 import { FIT_WINDOW, PAGE_TOP, PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
@@ -535,11 +536,13 @@ function usePanePlace(split: boolean) {
 
 function SectionPanel({
   section,
-  leading,
+  back,
 }: {
   section: Section;
-  leading?: React.ReactNode;
+  back?: React.ReactNode;
 }) {
+  const system = useSystemNav();
+  const folds = useFoldingPhone();
   // Latched, or a class added on a later render plays the entrance then.
   const [slidIn] = React.useState(pageOpening);
   return (
@@ -551,11 +554,13 @@ function SectionPanel({
         !slidIn && 'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
       )}
     >
+      {/* The system's Back stands over the title, lower down where the status bar takes the whole top. */}
+      {system && back && <div className={cn(!folds && 'pt-5')}>{back}</div>}
       <SettingsPageHeader
         title={section.label}
         description={section.description}
         icon={section.icon}
-        leading={leading}
+        leading={system ? undefined : back}
       />
       <SectionContent section={section} />
     </div>
@@ -712,18 +717,12 @@ function PhoneSettings({
                 <SectionPanel
                   key={shown.id}
                   section={shown}
-                  leading={
+                  back={
                     split ? undefined : (
-                      <span
-                        className="contents"
-                        onClickCapture={(e) => {
-                          if (!pickedBeside) return;
-                          e.stopPropagation();
-                          toList();
-                        }}
-                      >
-                        <BackButton fallback={to.settings(undefined, who)} />
-                      </span>
+                      <BackButton
+                        fallback={to.settings(undefined, who)}
+                        onPress={pickedBeside ? toList : undefined}
+                      />
                     )
                   }
                 />

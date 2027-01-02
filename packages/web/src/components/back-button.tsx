@@ -16,26 +16,25 @@ import { useSystemNav } from '@/components/shell/nav/use-system-nav';
 export function BackButton({
   fallback,
   className,
-  stays = false,
+  onPress,
 }: {
   fallback: string;
   className?: string;
-  /** It doesn't scroll with the page, so the system can draw it. */
-  stays?: boolean;
+  /** In place of going back. */
+  onPress?: () => void;
 }) {
   const column = useLive(columnTop);
   const shown = usePageShown();
-  const system = !!useSystemNav() && (stays || !!column);
-  const spot = React.useRef<HTMLDivElement>(null);
+  const system = !!useSystemNav();
   const press = () => {
-    if (!slideBack()) goBackInApp(fallback);
+    if (onPress) onPress();
+    else if (!slideBack()) goBackInApp(fallback);
   };
   const pressed = React.useRef(press);
   pressed.current = press;
   React.useEffect(() => {
-    if (!system || !shown || !spot.current) return;
+    if (!system || !shown) return;
     const back = {
-      spot: spot.current,
       name: t`Back`,
       press: () => pressed.current(),
     };
@@ -44,22 +43,8 @@ export function BackButton({
       // The next page's may be there by now.
       if (systemBack.get() === back) systemBack.set(null);
     };
-  }, [system, shown, column]);
-  if (system) {
-    const room = (
-      <div
-        ref={spot}
-        aria-hidden
-        data-ui="back-button"
-        className={cn(
-          'pointer-events-none size-11 flex-none rounded-full',
-          !column && className
-        )}
-      />
-    );
-    if (!column) return room;
-    return shown ? createPortal(room, column) : null;
-  }
+  }, [system, shown]);
+  if (system) return null;
   const button = (
     <GlassSurface
       data-ui="back-button"
@@ -86,12 +71,13 @@ export function BackButton({
   return shown ? createPortal(button, column) : null;
 }
 
-/** For pages that leave going back to the system's gesture, but on a phone that folds, where every pose has the button. */
-export function FoldingBack({ fallback }: { fallback: string }) {
+/** For pages that leave going back to a gesture: shown where the system draws it, and on a phone that folds, in every pose. */
+export function PageBack({ fallback }: { fallback: string }) {
+  const folds = useFoldingPhone();
+  const system = useSystemNav();
   return (
-    useFoldingPhone() && (
+    (folds || system) && (
       <BackButton
-        stays
         fallback={fallback}
         className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-40"
       />

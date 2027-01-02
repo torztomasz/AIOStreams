@@ -33,14 +33,15 @@ import UIKit
 
   private func load(_ address: String?) {
     loading?.cancel()
-    photo = nil
-    guard let url = address.flatMap(URL.init(string:)) else { return }
+    photo = address.flatMap(LastPhoto.read)
+    guard let address, let url = URL(string: address) else { return }
     loading = Task { [weak self] in
       guard let (data, _) = try? await URLSession.shared.data(from: url), !Task.isCancelled,
         let photo = UIImage(data: data)
       else { return }
       self?.photo = photo
       self?.draw()
+      LastPhoto.write(photo, of: address)
     }
   }
 
@@ -90,5 +91,24 @@ import UIKit
     }
     arc(to: 1, .white.withAlphaComponent(0.25))
     if progress > 0 { arc(to: min(progress, 1), color) }
+  }
+}
+
+/// The picture last shown, to be there before the server is asked for it again.
+private enum LastPhoto {
+  private static let (addressKey, photoKey) = ("avatar-address", "avatar-photo")
+  /// The icon's, as sharp as any screen shows it.
+  private static let side = 84.0
+
+  static func read(_ address: String) -> UIImage? {
+    guard UserDefaults.standard.string(forKey: addressKey) == address else { return nil }
+    return UserDefaults.standard.data(forKey: photoKey).flatMap(UIImage.init(data:))
+  }
+
+  static func write(_ photo: UIImage, of address: String) {
+    let scale = side / max(1, min(photo.size.width, photo.size.height))
+    let size = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+    UserDefaults.standard.set(photo.preparingThumbnail(of: size)?.pngData(), forKey: photoKey)
+    UserDefaults.standard.set(address, forKey: addressKey)
   }
 }

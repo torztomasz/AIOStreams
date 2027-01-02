@@ -8,7 +8,7 @@ import { posterUrl } from '@/lib/artwork/urls';
 import { dateFormat, yearsBetween } from '@/lib/format';
 import { useInView } from '@/hooks/use-in-view';
 import { to } from '@/lib/paths';
-import { FoldingBack } from '@/components/back-button';
+import { PageBack } from '@/components/back-button';
 import { PageBody, PageMessage } from '@/components/shell/page';
 import { MixedGrid } from '@/components/media/mixed-grid';
 import { ExternalLinks } from '@/components/media/external-links';
@@ -170,14 +170,14 @@ export function PersonPage({ personId }: { personId: string }) {
   if (person.isError) {
     return (
       <PageMessage>
-        <FoldingBack fallback={to.home} />
+        <PageBack fallback={to.home} />
         <LuffyError title={t`Could not load this person`} className="mt-0" />
       </PageMessage>
     );
   }
   return (
     <PageBody>
-      <FoldingBack fallback={to.home} />
+      <PageBack fallback={to.home} />
       {person.data ? (
         <Header person={person.data} />
       ) : (

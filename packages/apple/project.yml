@@ -38,6 +38,37 @@ targetTemplates:
       path: build/${target_name}/Info.plist
       properties:
         CFBundleDisplayName: AIOStreams
+        # The page's languages, for what the system writes and which way it lays it out.
+        CFBundleLocalizations:
+          [
+            ar,
+            ca,
+            de,
+            el,
+            en,
+            en-GB,
+            es,
+            fi,
+            fr,
+            he,
+            hr,
+            id,
+            it,
+            ms,
+            nb,
+            nl,
+            pl,
+            pt,
+            pt-BR,
+            ro,
+            ru,
+            sk,
+            sl,
+            sv,
+            tr,
+            vi,
+            zh-Hans,
+          ]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleURLTypes:
