@@ -64,7 +64,7 @@ export function useSystemBar(
     tabs: tabs.map(place),
     back: uncovered && back ? back.name : null,
     account: {
-      tab: { id: 'account', name: t`You` },
+      tab: { id: 'account', name: t`You`, sheet: true },
       user: user.Name ?? t`You`,
       server: info.name ?? serverAddress(client.base),
       avatar,
@@ -108,9 +108,10 @@ export function useSystemBar(
   );
 }
 
-const place = ({ id, name }: SidebarItem): NavPlace => ({
+const place = ({ id, name, isCurrent }: SidebarItem): NavPlace => ({
   id: id!,
   name: name!,
+  sheet: isCurrent === undefined,
 });
 
 const accentNow = () =>

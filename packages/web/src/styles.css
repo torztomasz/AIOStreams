@@ -93,7 +93,7 @@
 .scroll-edges::before {
   --away: bottom;
   --behind: env(safe-area-inset-top);
-  --fade: 5rem;
+  --fade: 3rem;
   top: 0;
   background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.35));
   animation: scroll-edge linear both;

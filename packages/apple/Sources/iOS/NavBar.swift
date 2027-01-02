@@ -159,8 +159,10 @@ extension NavBar: UITabBarControllerDelegate {
       buttonOverAccount()?.performPrimaryAction()
       return false
     }
-    if let place = tab.place { go(place) }
-    return true
+    guard let place = tab.userInfo as? Place else { return true }
+    go(place.id)
+    // The page beneath stays the one that is open.
+    return !place.isSheet
   }
 }
 
@@ -168,11 +170,13 @@ extension NavBar: UITabBarControllerDelegate {
 private struct Place {
   let id: String
   let name: String
+  let isSheet: Bool
 
   init?(_ message: Message) {
     guard let id = message.text("id"), let name = message.text("name") else { return nil }
     self.id = id
     self.name = name
+    isSheet = message.flag("sheet") == true
   }
 
   /// A list's dots change sides with the page's direction.
@@ -190,7 +194,7 @@ private struct Place {
     } else {
       tab = UITab(title: name, image: symbol(), identifier: id) { _ in Pages() }
     }
-    tab.userInfo = id
+    tab.userInfo = self
     return tab
   }
 
@@ -219,7 +223,7 @@ private enum LastBar {
 @available(iOS 26.0, *)
 extension UITab {
   /// A search tab has an identifier of its own.
-  fileprivate var place: String? { userInfo as? String }
+  fileprivate var place: String? { (userInfo as? Place)?.id }
 }
 
 /// Leaves the page every touch that isn't on the bar, which is no part of `tabBar` where it stands in a column, or on Back.
