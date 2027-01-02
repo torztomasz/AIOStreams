@@ -15,13 +15,14 @@ export function useSystemNav(): Host['navBar'] {
   return wide && !isBar ? undefined : bar;
 }
 
-/** Whether a wide screen has the rail where a narrow one has the system's bar. The sidebar and the top bar have a Back of their own; the rail has none. */
-export function useRailInPlace(): boolean {
-  const bar = useSystemBarAllowed();
-  const shown = useSystemNav();
+/** Whether the app with the system's bar has no Back around the page: only the sidebar and the top bar of a wide screen have one. */
+export function usePageNeedsBack(): boolean {
+  const wide = useMediaQuery('(min-width: 1024px)');
   const touch = useTouchScreen();
   const [touchNavigation] = useSetting(settings.interface.touchNavigation);
-  return !!bar && !shown && touch && touchNavigation === 'rail';
+  return (
+    !!currentHost().navBar && (!wide || (touch && touchNavigation !== 'top'))
+  );
 }
 
 /** The system's bar, at any width. It is always glass: none where the app's own colour is set for bars. */
