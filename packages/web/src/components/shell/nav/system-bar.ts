@@ -1,12 +1,19 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
-import type { Host, NavBar, NavPlace } from '@/lib/hosts';
+import {
+  currentHost,
+  type Host,
+  type NavBar,
+  type NavPlace,
+} from '@/lib/hosts';
 import { useOwnAvatar } from '@/lib/jellyfin/history';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { useSession } from '@/lib/jellyfin/session';
 import { useLive } from '@/lib/live-value';
+import { useParty } from '@/lib/party/party';
+import { settings, useSetting } from '@/lib/settings';
 import { useDownloadProgress } from './account';
 import { systemBack } from '@/lib/system-back';
 
@@ -25,12 +32,10 @@ export function useSystemBar(
     items,
     places,
     menuItems,
-    stands,
   }: {
     items: SidebarItem[];
     places: SidebarItem[];
     menuItems: SidebarItem[];
-    stands: boolean;
   }
 ) {
   const { client, user } = useSession();
@@ -38,7 +43,8 @@ export function useSystemBar(
   const avatar = useOwnAvatar();
   const progress = useDownloadProgress();
   const back = useLive(systemBack);
-  const { uncovered, onBar, inMenu } = usePageBar(nav, !!system);
+  const inParty = !!useParty();
+  const { uncovered, onBar, inMenu, accent } = usePageBar(nav, !!system);
 
   const tabs = items
     .filter(({ id }) => onBar?.includes(id!))
@@ -51,8 +57,7 @@ export function useSystemBar(
   );
   const menu = [pages, menuItems];
   const bar: NavBar = {
-    shown: stands && uncovered,
-    stands,
+    shown: uncovered,
     rtl: document.documentElement.dir === 'rtl',
     current:
       [...tabs, ...menu.flat()].find((item) => item.isCurrent)?.id ?? null,
@@ -64,8 +69,15 @@ export function useSystemBar(
       server: info.name ?? serverAddress(client.base),
       avatar,
       progress: progress === null ? null : Math.round(progress * 100) / 100,
-      accent: accent(),
-      menu: menu.map((group) => group.map(place)),
+      accent,
+      menu: menu.map((group) =>
+        group.map(place).map((place) =>
+          // As Apple's menus mark what asks for more before it's done.
+          place.id === 'switch-user' || (place.id === 'party' && !inParty)
+            ? { ...place, name: `${place.name}…` }
+            : place
+        )
+      ),
     },
   };
 
@@ -73,7 +85,11 @@ export function useSystemBar(
   React.useEffect(() => {
     if (onBar) system?.show(JSON.parse(told));
   }, [system, told, onBar]);
-  React.useEffect(() => () => system?.show(null), [system]);
+  React.useEffect(() => {
+    // The app opens with the bar it last had.
+    if (!system) currentHost().navBar?.show(null);
+    return () => system?.show(null);
+  }, [system]);
 
   const all = React.useRef<SidebarItem[]>([]);
   all.current = [...items, ...menuItems];
@@ -97,7 +113,7 @@ const place = ({ id, name }: SidebarItem): NavPlace => ({
   name: name!,
 });
 
-const accent = () =>
+const accentNow = () =>
   getComputedStyle(document.documentElement)
     .getPropertyValue('--color-brand-500')
     .trim()
@@ -114,6 +130,8 @@ interface PageBar {
   onBar: string[] | null;
   /** The pages it leaves in the menu. */
   inMenu: string[];
+  /** As the theme has it now. */
+  accent: number[];
 }
 
 /** How the page's own bar stands under the system's. */
@@ -125,7 +143,11 @@ function usePageBar(
     uncovered: true,
     onBar: null,
     inMenu: [],
+    accent: accentNow(),
   });
+  // Each rewrites a style that is there already, which nothing below hears of.
+  const [colors] = useSetting(settings.theme.colors);
+  const [customCss] = useSetting(settings.theme.customCss);
   React.useEffect(() => {
     if (!on) return;
     const see = () => {
@@ -137,6 +159,7 @@ function usePageBar(
         uncovered: isUncovered(surface),
         onBar: shownIn(surface, 'mobile-nav-item'),
         inMenu: shownIn(surface, 'account-menu-page'),
+        accent: accentNow(),
       };
       setState((was) =>
         JSON.stringify(was) === JSON.stringify(next) ? was : next
@@ -173,7 +196,7 @@ function usePageBar(
       observer.disconnect();
       window.removeEventListener('resize', soon);
     };
-  }, [nav, on]);
+  }, [nav, on, colors, customCss]);
   return state;
 }
 

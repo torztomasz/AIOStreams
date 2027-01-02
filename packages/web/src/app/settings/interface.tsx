@@ -17,7 +17,7 @@ import {
   type TvLayout,
   type TvNavigation,
 } from '@/lib/settings';
-import { useSystemNav } from '@/components/shell/nav/use-system-nav';
+import { useSystemBarAllowed } from '@/components/shell/nav/use-system-nav';
 import { SettingsCard } from './_components/settings-card';
 import { startPages } from '@/lib/start-page';
 
@@ -62,7 +62,7 @@ function NavigationCard() {
   const rail = tv
     ? tvNavigation === 'rail'
     : touch && touchNavigation === 'rail';
-  const system = useSystemNav();
+  const system = useSystemBarAllowed();
   const topTabs =
     (tv ? tvNavigation : touch ? touchNavigation : desktopNavigation) === 'top';
   return (

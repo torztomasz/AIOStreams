@@ -68,7 +68,9 @@
   background: linear-gradient(
     to var(--away),
     rgb(0 0 0 / 0.6),
-    rgb(0 0 0 / 0.45) 45%,
+    rgb(0 0 0 / 0.45) 40%,
+    rgb(0 0 0 / 0.2) 68%,
+    rgb(0 0 0 / 0.06) 88%,
     transparent
   );
 }
@@ -81,7 +83,12 @@
   z-index: -1;
   height: calc(var(--behind) + var(--fade));
   backdrop-filter: blur(12px);
-  mask-image: linear-gradient(to var(--away), #000 var(--behind), transparent);
+  mask-image: linear-gradient(
+    to var(--away),
+    #000 var(--behind),
+    rgb(0 0 0 / 0.35) calc(var(--behind) + var(--fade) / 2),
+    transparent
+  );
 }
 .scroll-edges::before {
   --away: bottom;
@@ -92,6 +99,10 @@
   animation: scroll-edge linear both;
   animation-timeline: scroll(root);
   animation-range: 0 3rem;
+}
+/* Panes that scroll by themselves fade there already. */
+:root:has([data-nav-pane]) .scroll-edges::before {
+  display: none;
 }
 .scroll-edges[data-back]::before {
   --behind: calc(env(safe-area-inset-top) + 3rem);

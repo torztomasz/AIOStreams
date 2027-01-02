@@ -19,8 +19,9 @@ final class PageView: RendererView {
     isWaiting = true
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
-      takeShape()
+      // First, for a size that comes while this one is taken.
       isWaiting = false
+      takeShape()
     }
   }
 
