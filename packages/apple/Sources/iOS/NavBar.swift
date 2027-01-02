@@ -14,6 +14,8 @@ final class NavBar: NSObject, Channel {
   private var hasHeard = false
   /// Where the page opened, as it will the next time.
   private var start: String?
+  /// Not where it asks who is there, or has a sidebar.
+  private var opensWithBar = false
   /// Tapped before there was a page to go anywhere.
   private var early: String?
 
@@ -61,17 +63,20 @@ final class NavBar: NSObject, Channel {
   func take(_ type: String, _ message: Message) -> Bool {
     guard type == "nav-bar" else { return false }
     let told = message.object("bar")
-    if !hasHeard { start = told?.text("current") }
+    if !hasHeard {
+      start = told?.text("current")
+      opensWithBar = told != nil
+    }
     let isHidden = told?.flag("shown") != true
-    LastBar.write(told, on: start)
+    LastBar.write(opensWithBar ? told : nil, on: start)
     if let told { show(told) }
     showBack(told?.text("back"))
     if isHidden { menuButton.contextMenuInteraction?.dismissMenu() }
     if bar.isTabBarHidden != isHidden { bar.setTabBarHidden(isHidden, animated: true) }
     hasHeard = true
-    if let early, told != nil {
+    if let early {
       self.early = nil
-      go(early)
+      if told != nil { go(early) }
     }
     return true
   }
@@ -99,7 +104,7 @@ final class NavBar: NSObject, Channel {
     menuButton.menu = UIMenu(
       title: [user, account.text("server") ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
       children: (account.list("menu") ?? []).map { places($0 as? [Any]) }.filter { !$0.isEmpty }.map {
-        section($0, current: told.text("current"), downloaded: account.number("progress"))
+        section($0, current: told.text("current"), downloaded: account.number("progress"), in: direction)
       })
   }
 
@@ -114,9 +119,9 @@ final class NavBar: NSObject, Channel {
     }
   }
 
-  private func section(_ places: [Place], current: String?, downloaded: Double?) -> UIMenu {
+  private func section(_ places: [Place], current: String?, downloaded: Double?, in direction: UITraitEnvironmentLayoutDirection) -> UIMenu {
     UIMenu(options: .displayInline, children: places.map { place in
-      let action = UIAction(title: place.name, image: place.symbol(in: bar.traitCollection), state: place.id == current ? .on : .off) {
+      let action = UIAction(title: place.name, image: place.symbol(in: direction), state: place.id == current ? .on : .off) {
         [weak self] _ in self?.go(place.id)
       }
       if place.id == "downloads" { action.subtitle = downloaded?.formatted(.percent.precision(.fractionLength(0))) }
@@ -171,8 +176,8 @@ private struct Place {
   }
 
   /// A list's dots change sides with the page's direction.
-  func symbol(in traits: UITraitCollection? = nil) -> UIImage? {
-    UIImage(systemName: Self.symbols[id] ?? "circle", compatibleWith: traits)
+  func symbol(in direction: UITraitEnvironmentLayoutDirection = .unspecified) -> UIImage? {
+    UIImage(systemName: Self.symbols[id] ?? "circle", compatibleWith: UITraitCollection(layoutDirection: direction))
   }
 
   var tab: UITab {
@@ -259,15 +264,20 @@ private final class Pages: UINavigationController {
       }
       return
     }
-    guard (back != nil) != (viewControllers.count > 1) else { return }
     let isSeen = view.window != nil
-    guard let action = back else { return _ = super.popToViewController(viewControllers[0], animated: isSeen) }
-    let page = ClearController()
-    page.navigationItem.backAction = action
+    let isBack = viewControllers.count > 1
+    guard let action = back else {
+      if isBack { super.popToViewController(viewControllers[0], animated: isSeen) }
+      return
+    }
+    // Its name alone changes, with the language.
+    if isBack, topViewController?.navigationItem.backAction?.title == action.title { return }
     // Names the page before in the list a long press on Back opens; the button itself keeps to its arrow.
     viewControllers[0].navigationItem.backButtonTitle = action.title
     viewControllers[0].navigationItem.backButtonDisplayMode = .minimal
-    pushViewController(page, animated: isSeen)
+    let page = isBack ? viewControllers[1] : ClearController()
+    page.navigationItem.backAction = action
+    if !isBack { pushViewController(page, animated: isSeen) }
   }
 
   /// Only what that list leads to comes by here: going back too.
@@ -287,7 +297,7 @@ extension Pages: UINavigationControllerDelegate {
 
 /// Only Back comes and goes: the system's own turn would sweep its shade over the page, which has turned by itself.
 private final class UnseenTurn: NSObject, UIViewControllerAnimatedTransitioning {
-  func transitionDuration(using context: (any UIViewControllerContextTransitioning)?) -> TimeInterval { 0.2 }
+  func transitionDuration(using context: (any UIViewControllerContextTransitioning)?) -> TimeInterval { 0.15 }
 
   func animateTransition(using context: any UIViewControllerContextTransitioning) {
     guard let page = context.view(forKey: .to) else { return context.completeTransition(false) }
