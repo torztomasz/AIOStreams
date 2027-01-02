@@ -33,7 +33,8 @@ export function BackButton({
   };
   const pressed = React.useRef(press);
   pressed.current = press;
-  React.useEffect(() => {
+  // Before paint, so the two never show without each other.
+  React.useLayoutEffect(() => {
     if (!system || !shown) return;
     const back = {
       name: t`Back`,

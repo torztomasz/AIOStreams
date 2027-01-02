@@ -1,29 +1,31 @@
 import Renderer
 
-/// The renderer's view, laid out one size at a time. It lays itself out again while it takes a new size, and a phone
-/// folded as it turns has another by then: the one inside gives it a second surface, which ends the page for good.
+/// The renderer's view, which takes each new size once the system has laid everything out. It commits what is on the
+/// screen as it does, which amid a layout frees what the system still works on, and has the renderer start again
+/// inside itself: a phone folded as it turns crashed or hung by either.
 final class PageView: RendererView {
-  private var isTakingShape = false
-  private var isStale = false
+  private var isWaiting = false
 
   override func layoutSubviews() {
-    takeShape { super.layoutSubviews() }
+    takeShapeNext()
   }
 
   override func safeAreaInsetsDidChange() {
-    takeShape { super.safeAreaInsetsDidChange() }
+    takeShapeNext()
   }
 
-  private func takeShape(_ take: () -> Void) {
-    guard !isTakingShape else {
-      isStale = true
-      return
+  private func takeShapeNext() {
+    guard !isWaiting else { return }
+    isWaiting = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      takeShape()
+      isWaiting = false
     }
-    isTakingShape = true
-    take()
-    isTakingShape = false
-    guard isStale else { return }
-    isStale = false
-    setNeedsLayout()
+  }
+
+  private func takeShape() {
+    super.layoutSubviews()
+    super.safeAreaInsetsDidChange()
   }
 }

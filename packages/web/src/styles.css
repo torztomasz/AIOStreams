@@ -63,34 +63,46 @@
   --away: left;
   right: 0;
 }
-/* The same for the system's bar at the foot, and for Back and the status bar, more so once the page has moved. */
+/* The system's bar lets more through than the page's. */
+.under-system-bar::before {
+  background: linear-gradient(
+    to var(--away),
+    rgb(0 0 0 / 0.6),
+    rgb(0 0 0 / 0.45) 45%,
+    transparent
+  );
+}
+/* The same for the system's bar at the foot, and for Back and the status bar, more so once the page has moved: whole behind them, and fading past them. */
 .scroll-edges::before,
 .scroll-edges::after {
   content: '';
   position: fixed;
   inset-inline: 0;
   z-index: -1;
+  height: calc(var(--behind) + var(--fade));
   backdrop-filter: blur(12px);
-  mask-image: linear-gradient(
-    to var(--away),
-    #000 45%,
-    rgb(0 0 0 / 0.45) 72%,
-    transparent
-  );
+  mask-image: linear-gradient(to var(--away), #000 var(--behind), transparent);
 }
 .scroll-edges::before {
   --away: bottom;
+  --behind: env(safe-area-inset-top);
+  --fade: 5rem;
   top: 0;
-  height: calc(env(safe-area-inset-top) + 5rem);
-  background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.55));
+  background: linear-gradient(rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.35));
   animation: scroll-edge linear both;
   animation-timeline: scroll(root);
   animation-range: 0 3rem;
 }
+.scroll-edges[data-back]::before {
+  --behind: calc(env(safe-area-inset-top) + 3rem);
+  --fade: 4rem;
+}
 .scroll-edges::after {
   --away: top;
+  /* The bar's top: pages keep a little more free. */
+  --behind: calc(var(--nav-bar) - 1.75rem);
+  --fade: 2.5rem;
   bottom: 0;
-  height: var(--nav-bar);
   background: rgb(0 0 0 / 0.55);
 }
 @keyframes scroll-edge {

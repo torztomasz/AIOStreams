@@ -7,6 +7,7 @@ import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
 import { currentHost } from '@/lib/hosts';
 import { useLive } from '@/lib/live-value';
+import { systemBack } from '@/lib/system-back';
 import { columnTop } from './column';
 import { NavTab, onBar } from './common';
 import { AccountMenu, YouIcon } from './account';
@@ -42,6 +43,7 @@ export function MobileNav({
   const nav = React.useRef<HTMLElement>(null);
   const tabs = items.filter(onBar);
   const system = useSystemNav();
+  const back = useLive(systemBack);
   const { tight, fits } = useColumnRoom(nav, !!column && !system, tabs.length);
   const kept = new Set(tabs.slice(0, fits).map((item) => item.id));
   const shown = (item: SidebarItem) => kept.has(item.id);
@@ -64,7 +66,7 @@ export function MobileNav({
     items,
     places,
     menuItems,
-    shown: !sidebar,
+    stands: !sidebar,
   });
   const inColumn = !!column;
   React.useLayoutEffect(() => {
@@ -90,6 +92,7 @@ export function MobileNav({
       data-names={shownNames ? 'shown' : 'hidden'}
       data-column={column?.side}
       data-away={(!column && away) || undefined}
+      data-back={(system && back && true) || undefined}
       onFocus={show}
       style={column ? { width: column.width } : undefined}
       className={cn(
@@ -100,7 +103,8 @@ export function MobileNav({
               column.side === 'left' ? 'left-0' : 'right-0'
             )
           : 'inset-x-0 bottom-0 justify-center px-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out will-change-transform data-[away]:translate-y-full',
-        system && !column && 'scroll-edges will-change-auto',
+        system &&
+          (column ? 'under-system-bar' : 'scroll-edges will-change-auto'),
         !wide && 'lg:hidden'
       )}
     >
@@ -132,7 +136,10 @@ export function MobileNav({
           );
         })}
         {system ? (
-          account
+          <>
+            {account}
+            <MenuForStylesheets places={places} onBar={shown} />
+          </>
         ) : (
           <AccountMenu
             side={column ? (column.side === 'left' ? 'right' : 'left') : 'top'}
@@ -146,6 +153,28 @@ export function MobileNav({
         )}
       </GlassSurface>
     </nav>
+  );
+}
+
+/** The menu's pages, unseen: a stylesheet picks which of them the system's menu lists. */
+function MenuForStylesheets({
+  places,
+  onBar,
+}: {
+  places: SidebarItem[];
+  onBar: (item: SidebarItem) => boolean;
+}) {
+  return (
+    <div data-ui="account-menu" aria-hidden className="absolute">
+      {places.map((item) => (
+        <div
+          key={item.id}
+          data-ui="account-menu-page"
+          data-name={item.id}
+          data-shown={onBar(item) || undefined}
+        />
+      ))}
+    </div>
   );
 }
 
