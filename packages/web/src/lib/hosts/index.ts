@@ -325,11 +325,11 @@ export interface NavBar {
   rtl: boolean;
   /** Whether the tabs show their names. */
   named: boolean;
-  /** None where the page open is on neither the bar nor its menu. */
+  /** The page open, by its tab or its place in the menu; null where it has neither. */
   current: string | null;
   tabs: NavPlace[];
-  /** By its middle, in the page's pixels; `inColumn` has it stand over the bar there. */
-  back: { name: string; x: number; y: number; inColumn: boolean } | null;
+  /** What Back is called; null where the page has none. */
+  back: string | null;
   /** The last tab, which opens a menu. */
   account: {
     tab: NavPlace;

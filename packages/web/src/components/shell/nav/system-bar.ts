@@ -8,7 +8,7 @@ import { serverAddress } from '@/lib/jellyfin/servers';
 import { useSession } from '@/lib/jellyfin/session';
 import { useLive } from '@/lib/live-value';
 import { useDownloadProgress } from './account';
-import { columnTop, systemBack } from './column';
+import { systemBack } from './column';
 
 /** As many as the system's bar takes beside the account's before it folds the rest away. */
 const MOST_TABS = 4;
@@ -39,7 +39,8 @@ export function useSystemBar(
   const info = useServerInfo();
   const avatar = useOwnAvatar();
   const progress = useDownloadProgress();
-  const { uncovered, onBar, back } = usePageBar(nav, !!system);
+  const back = useLive(systemBack);
+  const { uncovered, onBar } = usePageBar(nav, !!system);
 
   const tabs = items
     .filter(({ id }) => onBar?.includes(id!))
@@ -48,16 +49,14 @@ export function useSystemBar(
     (place) => !tabs.some((tab) => tab.id === place.id)
   );
   const menu = [pages, menuItems];
-  const isCurrent = (item: SidebarItem) => item.isCurrent;
   const bar: NavBar = {
     shown: shown && uncovered,
     rtl: document.documentElement.dir === 'rtl',
     named,
     current:
-      tabs.find(isCurrent)?.id ??
-      (menu.flat().some(isCurrent) ? 'account' : null),
+      [...tabs, ...menu.flat()].find((item) => item.isCurrent)?.id ?? null,
     tabs: tabs.map(place),
-    back,
+    back: uncovered && back ? back.name : null,
     account: {
       tab: { id: 'account', name: t`You` },
       user: user.Name ?? t`You`,
@@ -112,10 +111,9 @@ interface PageBar {
   uncovered: boolean;
   /** The items a stylesheet leaves on it. */
   onBar: string[] | null;
-  back: NavBar['back'];
 }
 
-/** How the page's own bar and Back stand under the system's. */
+/** How the page's own bar stands under the system's. */
 function usePageBar(
   nav: React.RefObject<HTMLElement | null>,
   on: boolean
@@ -123,14 +121,10 @@ function usePageBar(
   const [state, setState] = React.useState<PageBar>({
     uncovered: true,
     onBar: null,
-    back: null,
   });
-  const look = React.useRef(() => {});
-  const back = useLive(systemBack);
   React.useEffect(() => {
     if (!on) return;
     const see = () => {
-      // Back's own is in here too.
       const surface = nav.current?.querySelector<HTMLElement>(
         ':scope > .glass-surface'
       );
@@ -138,7 +132,6 @@ function usePageBar(
       const next = {
         uncovered: isUncovered(surface),
         onBar: shownIn(surface),
-        back: backIn(surface.parentElement!),
       };
       setState((was) =>
         JSON.stringify(was) === JSON.stringify(next) ? was : next
@@ -152,7 +145,6 @@ function usePageBar(
       frame = requestAnimationFrame(see);
       settled = setTimeout(see, SETTLED_MS);
     };
-    look.current = soon;
     soon();
     const observer = new MutationObserver(soon);
     // What covers it mounts beside the app, or hides the shell it is in.
@@ -168,15 +160,12 @@ function usePageBar(
     });
     window.addEventListener('resize', soon);
     return () => {
-      look.current = () => {};
       cancelAnimationFrame(frame);
       clearTimeout(settled);
       observer.disconnect();
       window.removeEventListener('resize', soon);
     };
   }, [nav, on]);
-  const column = useLive(columnTop);
-  React.useEffect(() => look.current(), [back, column]);
   return state;
 }
 
@@ -185,20 +174,8 @@ function isUncovered(surface: HTMLElement): boolean {
   surface.style.pointerEvents = 'auto';
   const hit = document.elementFromPoint(left + width / 2, top + height / 2);
   surface.style.pointerEvents = '';
-  // Off the screen, which it may be sliding in from, nothing is hit.
-  return !hit || surface.contains(hit);
-}
-
-function backIn(nav: HTMLElement): NavBar['back'] {
-  const back = systemBack.get();
-  if (!back || !isUncovered(back.spot)) return null;
-  const { left, top, width, height } = back.spot.getBoundingClientRect();
-  return {
-    name: back.name,
-    x: left + width / 2,
-    y: top + height / 2,
-    inColumn: nav.contains(back.spot),
-  };
+  // The splash is about to give way, and the system's bar stands over it already.
+  return surface.contains(hit) || !!hit?.closest('#splash');
 }
 
 const shownIn = (surface: HTMLElement) =>
