@@ -18,6 +18,8 @@ import { useDownloadProgress } from './account';
 import { systemBack } from '@/lib/system-back';
 import { closeSheet, handOverClose, takeBackClose } from './system-close';
 
+const OPEN_MENU = ':is([role=menu], [role=listbox])[data-state=open]';
+
 /** As many as the system's bar takes beside the account's before it folds the rest away. */
 const MOST_TABS = 4;
 
@@ -101,7 +103,9 @@ export function useSystemBar(
   React.useEffect(
     () =>
       system?.onGo((id) => {
-        if (id === 'close') return closeSheet();
+        // A tap beside a menu in a sheet only puts the menu away.
+        if (id === 'close' && !document.querySelector(OPEN_MENU))
+          return closeSheet();
         // A menu open in the page hears of no tap the system takes.
         document.body.dispatchEvent(
           new PointerEvent('pointerdown', { bubbles: true })

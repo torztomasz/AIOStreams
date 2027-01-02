@@ -80,6 +80,7 @@ import { ConnectionNote } from './unreachable';
 import { Logo, onBar } from './nav/common';
 import { SidebarAccount } from './nav/account';
 import { MobileNav } from './nav/mobile-nav';
+import { NoSystemBar } from './nav/use-system-nav';
 import { TouchRail } from './nav/touch-rail';
 import { TvRail } from './nav/tv-rail';
 import { CornerMenu } from './nav/corner-menu';
@@ -418,7 +419,9 @@ export function WebLayout() {
               </AppLayoutContent>
             </AppLayout>
           </AppLayout>
-          {!tvLayout() && (
+          {tvLayout() ? (
+            <NoSystemBar />
+          ) : (
             <MobileNav
               items={items}
               places={[
