@@ -6,12 +6,14 @@ final class NavBar: NSObject, Channel {
   private let bridge: Bridge
   private let bar = UITabBarController()
   private let overlay = BarOnlyView()
-  /// Unseen behind the account's tab: a tab has no menu, and only a button opens one by itself.
+  /// Takes the touches on the account's tab, unseen behind it: a tab has no menu, and only a button opens one by itself.
   private let menuButton = UIButton()
   private let avatar = AvatarIcon()
   private var account: UITab?
   /// Until the page has loaded, the bar is the one it last showed.
   private var hasHeard = false
+  /// A wide iPad's page never shows it.
+  private var wasShown = false
   /// Where the page opened, as it will the next time.
   private var start: String?
   /// Tapped before there was a page to go anywhere.
@@ -39,24 +41,33 @@ final class NavBar: NSObject, Channel {
     controller.addChild(bar)
     overlay.bar = bar
     for (view, parent) in [(overlay, controller.view!), (bar.view!, overlay)] {
-      view.frame = parent.bounds
-      view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      parent.addSubview(view)
+      // Autoresizing drifts as a phone folds while it turns.
+      view.translatesAutoresizingMaskIntoConstraints = false
+      NSLayoutConstraint.activate([
+        view.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+        view.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+        view.topAnchor.constraint(equalTo: parent.topAnchor),
+        view.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+      ])
     }
-    overlay.addSubview(menuButton)
-    overlay.addSubview(bar.view)
-    controller.view.addSubview(overlay)
+    overlay.insertSubview(menuButton, belowSubview: bar.view)
+    overlay.button = { [weak self] in self?.buttonOverAccount() }
     bar.didMove(toParent: controller)
 
-    if let last = LastBar.read() { show(last) } else { bar.isTabBarHidden = true }
+    let last = LastBar.read()
+    if let last { show(last) }
+    bar.isTabBarHidden = last?.flag("shown") != true
   }
 
   func take(_ type: String, _ message: Message) -> Bool {
     guard type == "nav-bar" else { return false }
     let told = message.object("bar")
     if !hasHeard { start = told?.text("current") }
-    LastBar.write(told, on: start)
-    if let told { show(told) }
     let isHidden = told?.flag("shown") != true
+    wasShown = wasShown || !isHidden
+    LastBar.write(told, on: start, isShown: wasShown)
+    if let told { show(told) }
     showBack(told?.text("back"))
     if isHidden { menuButton.contextMenuInteraction?.dismissMenu() }
     if bar.isTabBarHidden != isHidden { bar.setTabBarHidden(isHidden, animated: true) }
@@ -74,7 +85,7 @@ final class NavBar: NSObject, Channel {
 
   private func show(_ told: Message) {
     guard let account = told.object("account"), let you = account.object("tab").flatMap(Place.init) else { return }
-    show(places(told.list("tabs")) + [you], isNamed: told.flag("named") ?? true)
+    show(places(told.list("tabs")) + [you])
     let direction = told.flag("rtl") == true ? UITraitEnvironmentLayoutDirection.rightToLeft : .leftToRight
     bar.traitOverrides.layoutDirection = direction
     // A menu follows the window's.
@@ -89,22 +100,20 @@ final class NavBar: NSObject, Channel {
         address: account.text("avatar"), letter: user.prefix(1).uppercased(),
         accent: (account.list("accent") as? [Double]) ?? [], progress: account.number("progress")))
     menuButton.menu = UIMenu(
-      title: [user, account.text("server") ?? ""].filter { !$0.isEmpty }.joined(separator: "\n"),
+      title: [user, account.text("server") ?? ""].filter { !$0.isEmpty }.joined(separator: " · "),
       children: (account.list("menu") ?? []).map { places($0 as? [Any]) }.filter { !$0.isEmpty }.map {
         section($0, current: told.text("current"), downloaded: account.number("progress"))
       })
   }
 
-  private func show(_ places: [Place], isNamed: Bool) {
+  private func show(_ places: [Place]) {
     if bar.tabs.map(\.place) != places.map(\.id) {
       bar.tabs = places.map(\.tab)
       account = bar.tabs.last
       account?.image = avatar.image
     }
     for (tab, place) in zip(bar.tabs, places) {
-      let title = isNamed ? place.name : ""
-      if tab.title != title { tab.title = title }
-      tab.image?.accessibilityLabel = place.name
+      if tab.title != place.name { tab.title = place.name }
     }
   }
 
@@ -129,10 +138,10 @@ final class NavBar: NSObject, Channel {
     }
   }
 
-  private func openMenu(from tab: UITab) {
-    guard let place = tab.frame(in: overlay) else { return }
+  private func buttonOverAccount() -> UIButton? {
+    guard !bar.isTabBarHidden, let place = account?.frame(in: overlay) else { return nil }
     menuButton.frame = place
-    menuButton.performPrimaryAction()
+    return menuButton
   }
 
   private func places(_ list: [Any]?) -> [Place] {
@@ -144,7 +153,8 @@ final class NavBar: NSObject, Channel {
 extension NavBar: UITabBarControllerDelegate {
   func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
     if tab === account {
-      openMenu(from: tab)
+      // VoiceOver and a keyboard come by here; a finger lands on the button.
+      buttonOverAccount()?.performPrimaryAction()
       return false
     }
     if let place = tab.place { go(place) }
@@ -165,12 +175,12 @@ private struct Place {
 
   var symbol: UIImage? { UIImage(systemName: Self.symbols[id] ?? "circle") }
 
-  /// The system sets search apart from the rest.
   var tab: UITab {
     let tab: UITab
     if id == "search" {
       let search = UISearchTab { _ in Pages() }
-      search.automaticallyActivatesSearch = false
+      // Has the system set it apart. `prominentTabIdentifier` does too, but corrupts memory as a Duo folds (iOS 27.3).
+      search.automaticallyActivatesSearch = true
       tab = search
     } else {
       tab = UITab(title: name, image: symbol, identifier: id) { _ in Pages() }
@@ -192,9 +202,10 @@ private enum LastBar {
 
   static func read() -> Message? { UserDefaults.standard.string(forKey: key).flatMap(Json.read) }
 
-  static func write(_ told: Message?, on start: String?) {
+  static func write(_ told: Message?, on start: String?, isShown: Bool) {
     guard var told, var account = told.object("account") else { return UserDefaults.standard.removeObject(forKey: key) }
     told["current"] = start
+    told["shown"] = isShown
     account["progress"] = nil
     told["account"] = account
     UserDefaults.standard.set(Json.write(told), forKey: key)
@@ -211,10 +222,13 @@ extension UITab {
 @available(iOS 26.0, *)
 private final class BarOnlyView: UIView {
   weak var bar: UITabBarController?
+  /// The account's button, where its tab is now.
+  var button: () -> UIButton? = { nil }
 
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
     guard let bar, let hit = super.hitTest(point, with: event), let pages = bar.selectedViewController as? Pages else { return nil }
     guard let content = pages.topViewController?.viewIfLoaded, hit !== pages.navigationBar else { return nil }
+    if let button = button(), button.frame.contains(point) { return button }
     return hit.isDescendant(of: content) || content.isDescendant(of: hit) ? nil : hit
   }
 }
@@ -224,6 +238,7 @@ private final class BarOnlyView: UIView {
 private final class Pages: UINavigationController {
   init() {
     super.init(rootViewController: ClearController())
+    delegate = self
     interactivePopGestureRecognizer?.isEnabled = false
     interactiveContentPopGestureRecognizer?.isEnabled = false
   }
@@ -232,10 +247,41 @@ private final class Pages: UINavigationController {
 
   func showBack(_ action: UIAction?) {
     guard (action != nil) != (viewControllers.count > 1) else { return }
-    guard let action else { return _ = popToRootViewController(animated: true) }
+    guard let action else { return _ = super.popToViewController(viewControllers[0], animated: true) }
     let page = ClearController()
     page.navigationItem.backAction = action
+    // Names the page before in the list a long press on Back opens; the button itself keeps to its arrow.
+    viewControllers[0].navigationItem.backButtonTitle = action.title
+    viewControllers[0].navigationItem.backButtonDisplayMode = .minimal
     pushViewController(page, animated: true)
+  }
+
+  /// Only what that list leads to comes by here: going back too.
+  override func popToViewController(_ page: UIViewController, animated: Bool) -> [UIViewController]? {
+    topViewController?.navigationItem.backAction?.performWithSender(nil, target: nil)
+    return nil
+  }
+}
+
+@available(iOS 26.0, *)
+extension Pages: UINavigationControllerDelegate {
+  func navigationController(
+    _ controller: UINavigationController, animationControllerFor operation: UINavigationController.Operation,
+    from: UIViewController, to: UIViewController
+  ) -> (any UIViewControllerAnimatedTransitioning)? { UnseenTurn() }
+}
+
+/// Only Back comes and goes: the system's own turn would sweep its shade over the page, which has turned by itself.
+private final class UnseenTurn: NSObject, UIViewControllerAnimatedTransitioning {
+  func transitionDuration(using context: (any UIViewControllerContextTransitioning)?) -> TimeInterval { 0.2 }
+
+  func animateTransition(using context: any UIViewControllerContextTransitioning) {
+    guard let page = context.view(forKey: .to) else { return context.completeTransition(false) }
+    page.frame = context.containerView.bounds
+    context.containerView.addSubview(page)
+    DispatchQueue.main.asyncAfter(deadline: .now() + transitionDuration(using: context)) {
+      context.completeTransition(true)
+    }
   }
 }
 

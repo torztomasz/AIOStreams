@@ -17,6 +17,7 @@ import {
   type TvLayout,
   type TvNavigation,
 } from '@/lib/settings';
+import { useSystemNav } from '@/components/shell/nav/use-system-nav';
 import { SettingsCard } from './_components/settings-card';
 import { startPages } from '@/lib/start-page';
 
@@ -61,6 +62,7 @@ function NavigationCard() {
   const rail = tv
     ? tvNavigation === 'rail'
     : touch && touchNavigation === 'rail';
+  const system = useSystemNav();
   const topTabs =
     (tv ? tvNavigation : touch ? touchNavigation : desktopNavigation) === 'top';
   return (
@@ -182,8 +184,8 @@ function NavigationCard() {
           onValueChange={(value) => setTopBar(value as TopBar)}
         />
       )}
-      {/* Narrow screens other than a TV always have the bottom bar. */}
-      {(!tv || topTabs) && (
+      {/* Narrow screens other than a TV always have the bottom bar. Drawn by the system, it names its tabs as iOS does. */}
+      {(topTabs || !(tv || system)) && (
         <Select
           label={t`Tab names`}
           help={

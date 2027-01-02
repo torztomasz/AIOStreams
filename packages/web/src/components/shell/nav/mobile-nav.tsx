@@ -64,7 +64,6 @@ export function MobileNav({
     items,
     places,
     menuItems,
-    named,
     shown: !sidebar,
   });
   const inColumn = !!column;

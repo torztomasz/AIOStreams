@@ -567,8 +567,9 @@ function SectionPanel({
   );
 }
 
+/** Fades out under the status bar, which it has no other edge against. */
 const PANE =
-  'min-h-0 min-w-0 overflow-y-auto overscroll-contain px-1 -mx-1 [scrollbar-width:none] pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom)+var(--nav-bar)+var(--mini-bar,0px))] fold-laptop:pb-[50dvh]';
+  '[mask-image:linear-gradient(transparent_env(safe-area-inset-top),#000_calc(1.5rem+env(safe-area-inset-top)))] min-h-0 min-w-0 overflow-y-auto overscroll-contain px-1 -mx-1 [scrollbar-width:none] pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom)+var(--nav-bar)+var(--mini-bar,0px))] fold-laptop:pb-[50dvh]';
 
 /**
  * The list, and each section over it; an unfolded phone shows both side by

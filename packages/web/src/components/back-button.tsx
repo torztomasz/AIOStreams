@@ -8,8 +8,9 @@ import { goBackInApp } from '@/lib/paths';
 import { slideBack } from '@/lib/hosts/shell/back-slide';
 import { useLive } from '@/lib/live-value';
 import { usePageShown } from '@/lib/page-shown';
+import { systemBack } from '@/lib/system-back';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { columnTop, systemBack } from '@/components/shell/nav/column';
+import { columnTop } from '@/components/shell/nav/column';
 import { useSystemNav } from '@/components/shell/nav/use-system-nav';
 
 /** In the bar column where there is one, else where it's put. */
@@ -44,7 +45,7 @@ export function BackButton({
       if (systemBack.get() === back) systemBack.set(null);
     };
   }, [system, shown]);
-  if (system) return null;
+  if (system) return <span hidden data-system-back />;
   const button = (
     <GlassSurface
       data-ui="back-button"

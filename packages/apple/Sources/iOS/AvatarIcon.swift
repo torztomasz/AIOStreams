@@ -54,10 +54,16 @@ import UIKit
       let circle = look.progress == nil ? whole : whole.insetBy(dx: Self.ringWidth * 1.6, dy: Self.ringWidth * 1.6)
       context.cgContext.saveGState()
       UIBezierPath(ovalIn: circle).addClip()
-      // Shows through a picture that is partly clear.
-      look.color.withAlphaComponent(photo == nil ? 1 : 0.3).setFill()
+      look.color.setFill()
       UIRectFill(circle)
-      if let photo { photo.draw(in: filling(circle, with: photo.size)) } else { drawLetter(look, in: circle) }
+      if let photo {
+        // Darkened, for a picture that is partly clear.
+        UIColor(white: 0, alpha: 0.7).setFill()
+        UIRectFillUsingBlendMode(circle, .normal)
+        photo.draw(in: filling(circle, with: photo.size))
+      } else {
+        drawLetter(look, in: circle)
+      }
       context.cgContext.restoreGState()
       if let progress = look.progress { drawRing(progress, look.color, in: whole) }
     }.withRenderingMode(.alwaysOriginal)

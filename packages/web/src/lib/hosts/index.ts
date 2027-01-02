@@ -323,8 +323,6 @@ export interface NavBar {
   /** False while something in the page lies over it. */
   shown: boolean;
   rtl: boolean;
-  /** Whether the tabs show their names. */
-  named: boolean;
   /** The page open, by its tab or its place in the menu; null where it has neither. */
   current: string | null;
   tabs: NavPlace[];
