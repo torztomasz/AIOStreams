@@ -317,6 +317,8 @@ export interface Host {
 export interface NavPlace {
   id: string;
   name: string;
+  /** Opens over the page, rather than being one to go to. */
+  sheet: boolean;
 }
 
 export interface NavBar {
