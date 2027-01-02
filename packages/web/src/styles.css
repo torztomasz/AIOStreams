@@ -712,9 +712,12 @@
     padding-inline: 0.625rem;
   }
 }
-/* Back stands over the page where no bar column holds it, and over art it covers nothing. */
+/* Back stands over the page where no bar column holds it, and over art it covers nothing. On a phone that folds the system's is beside the status bar. */
 :root:not([data-side-bar])
-  [data-ui='item-page']:has([data-system-back], [data-ui='back-button'])
+  [data-ui='item-page']:has([data-ui='back-button'])
+  [data-ui='item-body']:not([data-hero]),
+:root:not([data-side-bar], [data-foldable])
+  [data-ui='item-page']:has([data-system-back])
   [data-ui='item-body']:not([data-hero]) {
   padding-top: calc(4rem + env(safe-area-inset-top));
 }
