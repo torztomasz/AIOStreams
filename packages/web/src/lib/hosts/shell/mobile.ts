@@ -69,6 +69,14 @@ export const appLevels: NonNullable<Host['levels']> = {
 export const appSaveFile: NonNullable<Host['saveFile']> = (name, type, text) =>
   appBridge()?.send({ type: 'save-file', name, mime: type, text });
 
+export const appNavBar: NonNullable<Host['navBar']> = {
+  show: (bar) => appBridge()?.send({ type: 'nav-bar', bar }),
+  onGo: (go) =>
+    appBridge()?.subscribe((m) => {
+      if (m.type === 'nav-go') go(m.id);
+    }) ?? (() => {}),
+};
+
 const voiceErrors = () => ({
   'no-speech': t`Nothing was heard`,
   failed: t`Voice search failed`,

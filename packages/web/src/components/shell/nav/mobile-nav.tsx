@@ -10,7 +10,8 @@ import { useLive } from '@/lib/live-value';
 import { columnTop } from './column';
 import { NavTab, onBar } from './common';
 import { AccountMenu, YouIcon } from './account';
-import { useNativeBar } from './native-bar';
+import { useSystemBar } from './system-bar';
+import { useSystemNav } from './use-system-nav';
 
 /** A column's tab, as tall as it likes and at the least; the gap between two; and what the pill adds round them. */
 const TAB = 48;
@@ -40,7 +41,8 @@ export function MobileNav({
   const column = sidebar ? null : statusColumn;
   const nav = React.useRef<HTMLElement>(null);
   const tabs = items.filter(onBar);
-  const { tight, fits } = useColumnRoom(nav, !!column, tabs.length);
+  const system = useSystemNav();
+  const { tight, fits } = useColumnRoom(nav, !!column && !system, tabs.length);
   const kept = new Set(tabs.slice(0, fits).map((item) => item.id));
   const shown = (item: SidebarItem) => kept.has(item.id);
   const inMenu = [...places.filter((item) => !shown(item)), ...menuItems].some(
@@ -57,19 +59,13 @@ export function MobileNav({
         : 'w-12 py-3'
   );
   const [away, show] = useScrollAway(nav, true);
-  const native = useNativeBar(
-    nav,
-    [
-      ...tabs.map(({ id, name, isCurrent, onClick }) => ({
-        id: id!,
-        name: name!,
-        isCurrent: !!isCurrent,
-        onClick: onClick as (() => void) | undefined,
-      })),
-      { id: 'account', name: t`You`, isCurrent: inMenu },
-    ],
-    !sidebar && (!!column || !away)
-  );
+  useSystemBar(system, nav, {
+    items,
+    places,
+    menuItems,
+    named,
+    shown: !sidebar && (!!column || !away),
+  });
   const inColumn = !!column;
   React.useLayoutEffect(() => {
     if (!inColumn) return;
@@ -77,13 +73,22 @@ export function MobileNav({
     style.setProperty('--nav-bar', '0px');
     return () => void style.removeProperty('--nav-bar');
   }, [inColumn]);
+  const account = (
+    <NavTab
+      data-ui="mobile-nav-item"
+      aria-label={t`Account`}
+      item={{ id: 'account', name: t`You`, isCurrent: inMenu }}
+      icon={<YouIcon />}
+      named={shownNames}
+      className={tab}
+    />
+  );
   return (
     <nav
       ref={nav}
       data-ui="mobile-nav"
       data-names={shownNames ? 'shown' : 'hidden'}
       data-column={column?.side}
-      data-native={native || undefined}
       data-away={(!column && away) || undefined}
       onFocus={show}
       style={column ? { width: column.width } : undefined}
@@ -101,8 +106,8 @@ export function MobileNav({
       {column && <div ref={columnTop.set} data-ui="side-bar-top" />}
       <GlassSurface
         className={cn(
-          // The app's own bar lies over this one, which keeps its place and its menu.
-          native ? 'opacity-0' : 'pointer-events-auto',
+          // Under the system's bar this one keeps its place, for what stands clear of it.
+          system ? 'opacity-0 [&>*]:invisible' : 'pointer-events-auto',
           'flex items-center gap-1 rounded-full p-1.5',
           column && cn('flex-none flex-col p-1', tight && 'gap-0'),
           shownNames && 'w-full max-w-md'
@@ -125,24 +130,19 @@ export function MobileNav({
             />
           );
         })}
-        <AccountMenu
-          side={column ? (column.side === 'left' ? 'right' : 'left') : 'top'}
-          align="end"
-          sideOffset={12}
-          places={places}
-          onBar={shown}
-          items={menuItems}
-          trigger={
-            <NavTab
-              data-ui="mobile-nav-item"
-              aria-label={t`Account`}
-              item={{ id: 'account', name: t`You`, isCurrent: inMenu }}
-              icon={<YouIcon />}
-              named={shownNames}
-              className={tab}
-            />
-          }
-        />
+        {system ? (
+          account
+        ) : (
+          <AccountMenu
+            side={column ? (column.side === 'left' ? 'right' : 'left') : 'top'}
+            align="end"
+            sideOffset={12}
+            places={places}
+            onBar={shown}
+            items={menuItems}
+            trigger={account}
+          />
+        )}
       </GlassSurface>
     </nav>
   );
