@@ -22,6 +22,16 @@ import UIKit
       guard accent.count == 3 else { return .systemIndigo }
       return UIColor(red: accent[0] / 255, green: accent[1] / 255, blue: accent[2] / 255, alpha: 1)
     }
+
+    /// Whichever of black and white stands out more on the accent.
+    var letterColor: UIColor {
+      let linear = accent.map { value in
+        let share = value / 255
+        return share <= 0.04 ? share / 12.92 : pow((share + 0.055) / 1.055, 2.4)
+      }
+      guard linear.count == 3 else { return .white }
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] > 0.18 ? .black : .white
+    }
   }
 
   func show(_ next: Look) {
@@ -48,7 +58,6 @@ import UIKit
   private func draw() {
     guard let look else { return }
     let whole = CGRect(x: 0, y: 0, width: Self.side, height: Self.side)
-    let label = image.accessibilityLabel
     image = UIGraphicsImageRenderer(bounds: whole).image { context in
       // Room for the ring only while there is one.
       let circle = look.progress == nil ? whole : whole.insetBy(dx: Self.ringWidth * 1.6, dy: Self.ringWidth * 1.6)
@@ -67,7 +76,6 @@ import UIKit
       context.cgContext.restoreGState()
       if let progress = look.progress { drawRing(progress, look.color, in: whole) }
     }.withRenderingMode(.alwaysOriginal)
-    image.accessibilityLabel = label
     changed(image)
   }
 
@@ -80,7 +88,7 @@ import UIKit
   private func drawLetter(_ look: Look, in circle: CGRect) {
     let letter = NSAttributedString(
       string: look.letter.isEmpty ? "?" : look.letter,
-      attributes: [.font: UIFont.systemFont(ofSize: circle.height * 0.5, weight: .semibold), .foregroundColor: UIColor.white])
+      attributes: [.font: UIFont.systemFont(ofSize: circle.height * 0.5, weight: .semibold), .foregroundColor: look.letterColor])
     let size = letter.size()
     letter.draw(at: CGPoint(x: circle.midX - size.width / 2, y: circle.midY - size.height / 2))
   }

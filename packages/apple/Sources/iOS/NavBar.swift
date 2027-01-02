@@ -12,8 +12,6 @@ final class NavBar: NSObject, Channel {
   private var account: UITab?
   /// Until the page has loaded, the bar is the one it last showed.
   private var hasHeard = false
-  /// A wide iPad's page never shows it.
-  private var wasShown = false
   /// Where the page opened, as it will the next time.
   private var start: String?
   /// Tapped before there was a page to go anywhere.
@@ -65,8 +63,7 @@ final class NavBar: NSObject, Channel {
     let told = message.object("bar")
     if !hasHeard { start = told?.text("current") }
     let isHidden = told?.flag("shown") != true
-    wasShown = wasShown || !isHidden
-    LastBar.write(told, on: start, isShown: wasShown)
+    LastBar.write(told, on: start)
     if let told { show(told) }
     showBack(told?.text("back"))
     if isHidden { menuButton.contextMenuInteraction?.dismissMenu() }
@@ -179,7 +176,7 @@ private struct Place {
     let tab: UITab
     if id == "search" {
       let search = UISearchTab { _ in Pages() }
-      // Has the system set it apart. `prominentTabIdentifier` does too, but corrupts memory as a Duo folds (iOS 27.3).
+      // Has the system set it apart.
       search.automaticallyActivatesSearch = true
       tab = search
     } else {
@@ -190,7 +187,7 @@ private struct Place {
   }
 
   private static let symbols = [
-    "home": "house", "discover": "safari", "search": "magnifyingglass", "favourites": "heart", "live": "tv",
+    "home": "house", "discover": "square.grid.2x2", "search": "magnifyingglass", "favourites": "heart", "live": "tv",
     "calendar": "calendar", "activity": "clock.arrow.circlepath", "playlists": "list.bullet", "party": "person.2",
     "downloads": "arrow.down.circle", "settings": "gearshape", "switch-user": "arrow.left.arrow.right",
   ]
@@ -202,10 +199,11 @@ private enum LastBar {
 
   static func read() -> Message? { UserDefaults.standard.string(forKey: key).flatMap(Json.read) }
 
-  static func write(_ told: Message?, on start: String?, isShown: Bool) {
+  static func write(_ told: Message?, on start: String?) {
     guard var told, var account = told.object("account") else { return UserDefaults.standard.removeObject(forKey: key) }
     told["current"] = start
-    told["shown"] = isShown
+    // What lies over it now won't when the app next opens.
+    told["shown"] = told.flag("stands")
     account["progress"] = nil
     told["account"] = account
     UserDefaults.standard.set(Json.write(told), forKey: key)
@@ -236,6 +234,8 @@ private final class BarOnlyView: UIView {
 /// A tab's pages, which the web view draws: one more of them is open while there is a Back to show.
 @available(iOS 26.0, *)
 private final class Pages: UINavigationController {
+  private var back: UIAction?
+
   init() {
     super.init(rootViewController: ClearController())
     delegate = self
@@ -246,14 +246,27 @@ private final class Pages: UINavigationController {
   required init?(coder: NSCoder) { nil }
 
   func showBack(_ action: UIAction?) {
-    guard (action != nil) != (viewControllers.count > 1) else { return }
-    guard let action else { return _ = super.popToViewController(viewControllers[0], animated: true) }
+    back = action
+    turn()
+  }
+
+  private func turn() {
+    // One begun during another is lost.
+    if let transitionCoordinator {
+      transitionCoordinator.animate(alongsideTransition: nil) { [weak self] _ in
+        DispatchQueue.main.async { self?.turn() }
+      }
+      return
+    }
+    guard (back != nil) != (viewControllers.count > 1) else { return }
+    let isSeen = view.window != nil
+    guard let action = back else { return _ = super.popToViewController(viewControllers[0], animated: isSeen) }
     let page = ClearController()
     page.navigationItem.backAction = action
     // Names the page before in the list a long press on Back opens; the button itself keeps to its arrow.
     viewControllers[0].navigationItem.backButtonTitle = action.title
     viewControllers[0].navigationItem.backButtonDisplayMode = .minimal
-    pushViewController(page, animated: true)
+    pushViewController(page, animated: isSeen)
   }
 
   /// Only what that list leads to comes by here: going back too.

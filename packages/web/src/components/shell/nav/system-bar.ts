@@ -15,7 +15,7 @@ const MOST_TABS = 4;
 
 /**
  * Has the system's bar stand in for the page's, which stays underneath unseen:
- * a stylesheet picks the tabs from its items, and what opens over it shows
+ * a stylesheet picks the tabs and the menu's pages from its items, and what opens over it shows
  * when the system's has to go.
  */
 export function useSystemBar(
@@ -25,12 +25,12 @@ export function useSystemBar(
     items,
     places,
     menuItems,
-    shown,
+    stands,
   }: {
     items: SidebarItem[];
     places: SidebarItem[];
     menuItems: SidebarItem[];
-    shown: boolean;
+    stands: boolean;
   }
 ) {
   const { client, user } = useSession();
@@ -38,17 +38,21 @@ export function useSystemBar(
   const avatar = useOwnAvatar();
   const progress = useDownloadProgress();
   const back = useLive(systemBack);
-  const { uncovered, onBar } = usePageBar(nav, !!system);
+  const { uncovered, onBar, inMenu } = usePageBar(nav, !!system);
 
   const tabs = items
     .filter(({ id }) => onBar?.includes(id!))
     .slice(0, MOST_TABS);
   const pages = places.filter(
-    (place) => !tabs.some((tab) => tab.id === place.id)
+    ({ id }) =>
+      !tabs.some((tab) => tab.id === id) &&
+      // One the bar has no room for is in neither otherwise.
+      (inMenu.includes(id!) || onBar?.includes(id!))
   );
   const menu = [pages, menuItems];
   const bar: NavBar = {
-    shown: shown && uncovered,
+    shown: stands && uncovered,
+    stands,
     rtl: document.documentElement.dir === 'rtl',
     current:
       [...tabs, ...menu.flat()].find((item) => item.isCurrent)?.id ?? null,
@@ -108,6 +112,8 @@ interface PageBar {
   uncovered: boolean;
   /** The items a stylesheet leaves on it. */
   onBar: string[] | null;
+  /** The pages it leaves in the menu. */
+  inMenu: string[];
 }
 
 /** How the page's own bar stands under the system's. */
@@ -118,6 +124,7 @@ function usePageBar(
   const [state, setState] = React.useState<PageBar>({
     uncovered: true,
     onBar: null,
+    inMenu: [],
   });
   React.useEffect(() => {
     if (!on) return;
@@ -128,7 +135,8 @@ function usePageBar(
       if (!surface) return;
       const next = {
         uncovered: isUncovered(surface),
-        onBar: shownIn(surface),
+        onBar: shownIn(surface, 'mobile-nav-item'),
+        inMenu: shownIn(surface, 'account-menu-page'),
       };
       setState((was) =>
         JSON.stringify(was) === JSON.stringify(next) ? was : next
@@ -178,7 +186,7 @@ function isUncovered(surface: HTMLElement): boolean {
   return surface.contains(hit) || !!hit?.closest('#splash');
 }
 
-const shownIn = (surface: HTMLElement) =>
-  [...surface.querySelectorAll<HTMLElement>('[data-ui="mobile-nav-item"]')]
+const shownIn = (surface: HTMLElement, part: string) =>
+  [...surface.querySelectorAll<HTMLElement>(`[data-ui="${part}"]`)]
     .filter((item) => getComputedStyle(item).display !== 'none')
     .map((item) => item.dataset.name!);

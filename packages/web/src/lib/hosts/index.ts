@@ -322,6 +322,8 @@ export interface NavPlace {
 export interface NavBar {
   /** False while something in the page lies over it. */
   shown: boolean;
+  /** False at a size where the page has a sidebar instead. */
+  stands: boolean;
   rtl: boolean;
   /** The page open, by its tab or its place in the menu; null where it has neither. */
   current: string | null;
