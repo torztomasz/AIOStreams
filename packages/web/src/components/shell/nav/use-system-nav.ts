@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost, type Host } from '@/lib/hosts';
-import { useTouchScreen } from '@/lib/device';
+import { tvLayout, useTouchScreen } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 
 /** The system's bar and Back, where the page would have its own bar rather than a sidebar. */
@@ -25,10 +25,10 @@ export function usePageNeedsBack(): boolean {
   );
 }
 
-/** The system's bar, at any width. It is always glass: none where the app's own colour is set for bars. */
+/** The system's bar, at any width. It is always glass: none where the app's own colour is set for bars, nor in the TV's layout. */
 export function useSystemBarAllowed(): Host['navBar'] {
   const [look] = useSetting(settings.theme.glassSurface);
-  return look === 'solid' ? undefined : currentHost().navBar;
+  return look === 'solid' || tvLayout() ? undefined : currentHost().navBar;
 }
 
 /** For screens outside the shell: the app opens with the bar it last had, whoever it was for. */
